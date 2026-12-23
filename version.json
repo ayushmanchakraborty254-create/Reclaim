@@ -1,6 +1,6 @@
 {
-  "versionName": "1.1.3",
-  "versionCode": 15,
-  "releaseNotes": "ReClaim v1.1.3: Placed YouTube Study Mode (Off / For School/College / Focus Mode) directly inside the Blocks tab so it's easy to find and works 24/7 — synced live with Ultra Focus Settings during active timers.",
+  "versionName": "1.1.4",
+  "versionCode": 16,
+  "releaseNotes": "ReClaim v1.1.4: Achieved 100% Blocks tab feature parity with Regain — added Help guide dialog and + Add App limit picker (choose any installed app + custom 15m-120m daily limit).",
   "apkUrl": "https://raw.githubusercontent.com/ayushmanchakraborty254-create/Reclaim/main/releases/ReClaim.apk"
 }

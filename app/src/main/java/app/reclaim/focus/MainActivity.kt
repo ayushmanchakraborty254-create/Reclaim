@@ -583,9 +583,13 @@ private fun ReClaimApp(
                 )
                 NavTab.BLOCKS -> BlocksScreen(
                     state = state,
+                    installedApps = installedApps,
                     onToggleAppLimit = { pkg ->
                         val next = state.appLimits.map { if (it.packageName == pkg) it.copy(isAdded = !it.isAdded) else it }
                         onUpdateState(state.copy(appLimits = next))
+                    },
+                    onAddAppLimit = { rule ->
+                        onUpdateState(state.copy(appLimits = listOf(rule) + state.appLimits))
                     },
                     onToggleFlag = { key, value ->
                         when (key) {

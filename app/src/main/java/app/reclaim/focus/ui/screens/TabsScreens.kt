@@ -40,7 +40,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.reclaim.focus.data.AppLimitRule
 import app.reclaim.focus.data.FocusSchedule
+import app.reclaim.focus.data.InstalledAppInfo
 import app.reclaim.focus.data.ReClaimState
 import app.reclaim.focus.data.YouTubeStudyOption
 import app.reclaim.focus.theme.ReClaimColors
@@ -445,7 +447,9 @@ fun GroupsScreen(
 @Composable
 fun BlocksScreen(
     state: ReClaimState,
+    installedApps: List<InstalledAppInfo> = emptyList(),
     onToggleAppLimit: (String) -> Unit,
+    onAddAppLimit: (AppLimitRule) -> Unit = {},
     onToggleFlag: (String, Boolean) -> Unit,
     onAddBlockedDomain: (String) -> Unit = {},
     onRemoveBlockedDomain: (String) -> Unit = {},
@@ -456,6 +460,8 @@ fun BlocksScreen(
     modifier: Modifier = Modifier
 ) {
     var domainInput by remember { mutableStateOf("") }
+    var showHelpDialog by remember { mutableStateOf(false) }
+    var showAddAppDialog by remember { mutableStateOf(false) }
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -465,7 +471,19 @@ fun BlocksScreen(
     ) {
         item {
             Spacer(Modifier.height(16.dp))
-            Text("Blocks", color = ReClaimColors.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Blocks", color = ReClaimColors.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                PillButton(
+                    text = "Help",
+                    onClick = { showHelpDialog = true },
+                    height = 36.dp,
+                    isPrimary = false
+                )
+            }
             Spacer(Modifier.height(12.dp))
             SectionCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -476,7 +494,20 @@ fun BlocksScreen(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Text("App Limits", color = ReClaimColors.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("App Limits", color = ReClaimColors.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    text = "+ Add App",
+                    color = ReClaimColors.Accent,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable { showAddAppDialog = true }
+                )
+            }
         }
 
         items(state.appLimits, key = { it.packageName }) { rule ->
@@ -626,6 +657,92 @@ fun BlocksScreen(
             }
             Spacer(Modifier.height(16.dp))
         }
+    }
+
+    if (showHelpDialog) {
+        AlertDialog(
+            onDismissRequest = { showHelpDialog = false },
+            containerColor = ReClaimColors.SurfaceElevated,
+            title = { Text("How ReClaim Blocking Works", color = ReClaimColors.Text) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("• Accessibility Blocker: Detects paused apps, Shorts, Reels, blocked websites & split-screen bypasses on-device.", color = ReClaimColors.TextMuted, fontSize = 13.sp)
+                    Text("• Usage Access: Tracks daily Screen Time & enforces App Limits automatically.", color = ReClaimColors.TextMuted, fontSize = 13.sp)
+                    Text("• Uninstall Protection: Uses Android Device Admin so ReClaim can't be impulsively uninstalled.", color = ReClaimColors.TextMuted, fontSize = 13.sp)
+                    Text("• YouTube Study Mode: Choose For School/College (study channels only) or Focus Mode (disable Shorts tab, watch 1 Short without scrolling).", color = ReClaimColors.TextMuted, fontSize = 13.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showHelpDialog = false }) {
+                    Text("Got it", color = ReClaimColors.Accent)
+                }
+            }
+        )
+    }
+
+    if (showAddAppDialog) {
+        var search by remember { mutableStateOf("") }
+        var limitMin by remember { mutableStateOf(30) }
+        val limitChoices = listOf(15, 30, 45, 60, 90, 120)
+        val candidates = installedApps.filter { app ->
+            (search.isBlank() || app.label.contains(search, ignoreCase = true)) &&
+                state.appLimits.none { it.packageName == app.packageName }
+        }.take(25)
+
+        AlertDialog(
+            onDismissRequest = { showAddAppDialog = false },
+            containerColor = ReClaimColors.SurfaceElevated,
+            title = { Text("Add App Limit", color = ReClaimColors.Text) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = search,
+                        onValueChange = { search = it },
+                        placeholder = { Text("Search installed apps") },
+                        singleLine = true
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(limitChoices) { mins ->
+                            val sel = mins == limitMin
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(ReClaimRadius.Pill))
+                                    .background(if (sel) ReClaimColors.Accent else ReClaimColors.Surface)
+                                    .clickable { limitMin = mins }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                            ) {
+                                Text(formatMinutes(mins), color = if (sel) ReClaimColors.OnAccent else ReClaimColors.Text, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                    LazyColumn(modifier = Modifier.height(200.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(candidates, key = { it.packageName }) { app ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(ReClaimRadius.Sm))
+                                    .background(ReClaimColors.Surface)
+                                    .clickable {
+                                        onAddAppLimit(AppLimitRule(app.packageName, app.label, limitMin, true))
+                                        showAddAppDialog = false
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(app.label, color = ReClaimColors.Text, fontSize = 14.sp)
+                                Text("+ Add", color = ReClaimColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAddAppDialog = false }) {
+                    Text("Close", color = ReClaimColors.TextMuted)
+                }
+            }
+        )
     }
 }
 
