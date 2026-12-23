@@ -1,6 +1,6 @@
 {
-  "versionName": "0.8.0",
-  "versionCode": 8,
-  "releaseNotes": "ReClaim v0.8.0: Replaced placeholder Groups with REAL Weekly Focus Report & Friend Comparison (7-day bar chart + improvement/depreciation % trend + shareable RECLAIM_REPORT codes). Replaced all noisy audio tracks with 8 lush, reverberant, zero-noise stereo musical tracks + pure sine Binaural beats. Added README.md & fixed in-app updater direct APK download.",
+  "versionName": "0.9.0",
+  "versionCode": 9,
+  "releaseNotes": "ReClaim v0.9.0: Meet ReClaim's official sprout mascot! Added 5 custom mascot poses (Hero, Happy, Calm, Focused/Determined, Sleepy) wired into onboarding, goal setup, and the blocker overlay. Added universal Android phone, foldable & tablet support (responsive centered max-width layout, full rotation & multi-window support).",
   "apkUrl": "https://raw.githubusercontent.com/ayushmanchakraborty254-create/Reclaim/main/releases/ReClaim.apk"
 }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import app.reclaim.focus.R
 import androidx.compose.foundation.layout.Arrangement
@@ -67,25 +68,28 @@ import kotlin.math.sin
 @Composable
 fun ReClaimMascotSlot(
     mood: MascotMood = MascotMood.IDLE,
-    sizeDp: Dp = 64.dp,
+    sizeDp: Dp = 72.dp,
     modifier: Modifier = Modifier
 ) {
+    val resId = when (mood) {
+        MascotMood.IDLE -> R.drawable.mascot_hero
+        MascotMood.FOCUS -> R.drawable.mascot_focus
+        MascotMood.CHEER -> R.drawable.mascot_happy
+        MascotMood.ENCOURAGE -> R.drawable.mascot_calm
+    }
     Box(
         modifier = modifier
             .size(sizeDp)
             .clip(CircleShape)
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(ReClaimColors.AccentMuted, ReClaimColors.Surface)
-                )
-            )
-            .border(1.5.dp, ReClaimColors.Accent.copy(alpha = 0.55f), CircleShape),
+            .background(Color(0xFFFAF5F0))
+            .border(2.dp, ReClaimColors.Accent.copy(alpha = 0.75f), CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Image(
-            painter = painterResource(id = R.drawable.ic_reclaim_foreground_img),
-            contentDescription = "ReClaim hourglass icon (${mood.name.lowercase()})",
-            modifier = Modifier.size(sizeDp * 0.88f)
+            painter = painterResource(id = resId),
+            contentDescription = "ReClaim sprout mascot (${mood.name.lowercase()})",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
         )
     }
 }
