@@ -1,6 +1,6 @@
 {
-  "versionName": "1.1.1",
-  "versionCode": 13,
-  "releaseNotes": "ReClaim v1.1.1: Clean full-width Account bottom sheet with your REAL Google profile photo, crisp single-line Switch account & Log out pills (zero wrapped text!), removed manual Classic/Happy/Sleepy clutter, and moved dynamic sprout moods to run AUTOMATICALLY on your launcher icon & Home Screen Widget (just like Regain!).",
+  "versionName": "1.1.2",
+  "versionCode": 14,
+  "releaseNotes": "ReClaim v1.1.2: Real Google profile photo now also renders on the top-left Focus Home avatar circle (in addition to the Your Account bottom sheet).",
   "apkUrl": "https://raw.githubusercontent.com/ayushmanchakraborty254-create/Reclaim/main/releases/ReClaim.apk"
 }

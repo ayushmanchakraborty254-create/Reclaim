@@ -355,6 +355,10 @@ private fun ReClaimApp(
     var showAccountDialog by remember { mutableStateOf(false) }
     var authSession by remember { mutableStateOf<AuthSession?>(SupabaseAuthManager.loadSession(context)) }
     var authStatus by remember { mutableStateOf<String?>(null) }
+    var homeAvatarBmp by remember(authSession?.avatarUrl) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(authSession?.avatarUrl) {
+        homeAvatarBmp = SupabaseAuthManager.loadAvatarBitmap(authSession?.avatarUrl)
+    }
 
     // First-run POST_NOTIFICATIONS runtime permission prompt (Android 13+)
     val notifLauncher = rememberLauncherForActivityResult(
@@ -504,6 +508,7 @@ private fun ReClaimApp(
             when (activeTab) {
                 NavTab.FOCUS -> FocusHomeScreen(
                     state = state,
+                    avatarBitmap = homeAvatarBmp,
                     onOpenTimerSheet = { showTimerSheet = true },
                     onOpenUsageSettings = onOpenUsageSettings,
                     onOpenSchedules = { activeTab = NavTab.SCHEDULE },

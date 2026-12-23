@@ -1,6 +1,9 @@
 package app.reclaim.focus.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -89,6 +92,7 @@ import app.reclaim.focus.ui.components.formatSeconds
 @Composable
 fun FocusHomeScreen(
     state: ReClaimState,
+    avatarBitmap: android.graphics.Bitmap? = null,
     onOpenTimerSheet: () -> Unit,
     onOpenUsageSettings: () -> Unit,
     onOpenSchedules: () -> Unit,
@@ -121,12 +125,21 @@ fun FocusHomeScreen(
                     .clickable(onClick = onOpenAccount),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = state.userName.firstOrNull()?.uppercase() ?: "R",
-                    color = Color(0xFF281A45),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                if (avatarBitmap != null) {
+                    Image(
+                        bitmap = avatarBitmap.asImageBitmap(),
+                        contentDescription = "Google profile photo",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Text(
+                        text = state.userName.firstOrNull()?.uppercase() ?: "R",
+                        color = Color(0xFF281A45),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
