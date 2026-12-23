@@ -21,7 +21,7 @@ import app.reclaim.focus.data.ReClaimRepository
 class ReClaimAccessibilityService : AccessibilityService() {
 
     private var lastBlockedAtMs = 0L
-    private var lockedShortFingerprint: String? = null
+    private var lockedShortHandle: String? = null
     private var shortOpenedAtMs = 0L
     private var lastRecyclerIndex = -1
     private lateinit var repo: ReClaimRepository
@@ -89,50 +89,58 @@ class ReClaimAccessibilityService : AccessibilityService() {
                 return
             }
 
-            // 3a-i. FAST SIGNAL: catch vertical scroll directly on YouTube's reel_recycler!
+            // 3a-i. Block tapping the bottom Shorts navigation tab directly in Focus Mode
+            // (so opening a chosen Short from Home/Search/link STILL works cleanly!)
+            if (ytStudyOption == "FOCUS_MODE" && event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+                val clickText = event.contentDescription?.toString() ?: ""
+                val isTabClick = clickText.equals("Shorts", ignoreCase = true) ||
+                    YouTubeSelectors.isShortsTabClick(event.source)
+                if (isTabClick) {
+                    resetShortLock()
+                    triggerBlock(pkg, "Shorts Tab Disabled", "Open one specific Short instead of browsing the Shorts tab.")
+                    return
+                }
+            }
+
+            // 3a-ii. Catch real vertical swipe to the NEXT Short on YouTube's reel_recycler
             if (ytStudyOption == "FOCUS_MODE" && event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
                 val srcId = runCatching { event.source?.viewIdResourceName ?: "" }.getOrDefault("")
-                val isReelScroll = YouTubeSelectors.SHORTS_RECYCLER_IDS.any { srcId.contains(it, ignoreCase = true) } ||
-                    (event.className?.toString()?.contains("RecyclerView", ignoreCase = true) == true &&
-                        rootInActiveWindow?.let { YouTubeSelectors.isInShortsPlayer(it) } == true)
+                val isReelScroll = YouTubeSelectors.SHORTS_RECYCLER_IDS.any { srcId.contains(it, ignoreCase = true) }
 
-                if (isReelScroll && shortOpenedAtMs > 0L && now - shortOpenedAtMs > 900L) {
-                    val idxChanged = event.fromIndex >= 0 && event.fromIndex != lastRecyclerIndex && lastRecyclerIndex != -1
-                    if (idxChanged || event.scrollDeltaY != 0) {
+                if (isReelScroll && event.fromIndex >= 0) {
+                    if (lastRecyclerIndex == -1) {
+                        // First bind of the chosen Short — record its starting index, DO NOT block!
+                        lastRecyclerIndex = event.fromIndex
+                        if (shortOpenedAtMs == 0L) shortOpenedAtMs = now
+                    } else if (event.fromIndex != lastRecyclerIndex && shortOpenedAtMs > 0L && now - shortOpenedAtMs > 1_200L) {
+                        // User genuinely scrolled to a DIFFERENT Short item in reel_recycler!
                         resetShortLock()
                         performGlobalAction(GLOBAL_ACTION_BACK)
                         triggerBlock(pkg, "No Scrolling Next Short", "Focus Mode lets you watch one chosen Short and leave.")
                         return
                     }
-                    if (event.fromIndex >= 0) lastRecyclerIndex = event.fromIndex
                 }
             }
 
             val root = rootInActiveWindow
             if (root != null) {
-                // 3a-ii. YouTube Focus Mode: disable Shorts tab + allow ONE Short + fingerprint check
+                // 3a-iii. YouTube Focus Mode: allow ONE chosen Short + lock by stable @handle
                 if (ytStudyOption == "FOCUS_MODE") {
-                    if (YouTubeSelectors.isShortsTabSelected(root)) {
-                        resetShortLock()
-                        performGlobalAction(GLOBAL_ACTION_BACK)
-                        triggerBlock(pkg, "Shorts Tab Disabled", "Open one specific Short instead of browsing the Shorts tab.")
-                        return
-                    }
                     if (YouTubeSelectors.isInShortsPlayer(root)) {
                         if (shortOpenedAtMs == 0L) shortOpenedAtMs = now
-                        val fp = YouTubeSelectors.extractShortsFingerprint(root)
-                        if (fp != null) {
-                            val locked = lockedShortFingerprint
+                        val handle = YouTubeSelectors.extractShortsHandle(root)
+                        if (handle != null) {
+                            val locked = lockedShortHandle
                             if (locked == null) {
-                                lockedShortFingerprint = fp
-                            } else if (locked != fp && now - shortOpenedAtMs > 900L) {
+                                lockedShortHandle = handle
+                            } else if (!locked.equals(handle, ignoreCase = true) && now - shortOpenedAtMs > 1_200L) {
                                 resetShortLock()
                                 performGlobalAction(GLOBAL_ACTION_BACK)
                                 triggerBlock(pkg, "No Scrolling Next Short", "Focus Mode lets you watch one chosen Short and leave.")
                                 return
                             }
                         }
-                    } else {
+                    } else if (shortOpenedAtMs > 0L && now - shortOpenedAtMs > 1_200L) {
                         resetShortLock()
                     }
                 }
@@ -161,7 +169,10 @@ class ReClaimAccessibilityService : AccessibilityService() {
                 }
 
                 // 3c. Full Shorts Blocker toggle in Blocks tab
-                if (blockShorts && (YouTubeSelectors.isShortsTabSelected(root) || YouTubeSelectors.isInShortsPlayer(root))) {
+                // Note: NEVER override Focus Mode's "watch one chosen Short" rule!
+                if (blockShorts && ytStudyOption != "FOCUS_MODE" &&
+                    (YouTubeSelectors.isShortsTabSelected(root) || YouTubeSelectors.isInShortsPlayer(root))
+                ) {
                     performGlobalAction(GLOBAL_ACTION_BACK)
                     triggerBlock(pkg, "Shorts Blocked", "ReClaim paused YouTube Shorts to protect your focus.")
                     return
@@ -240,7 +251,7 @@ class ReClaimAccessibilityService : AccessibilityService() {
     }
 
     private fun resetShortLock() {
-        lockedShortFingerprint = null
+        lockedShortHandle = null
         shortOpenedAtMs = 0L
         lastRecyclerIndex = -1
     }

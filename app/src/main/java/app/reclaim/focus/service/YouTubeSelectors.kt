@@ -53,46 +53,43 @@ object YouTubeSelectors {
     }
 
     /**
-     * Real Shorts video fingerprint using ACTUAL visible text inside the Shorts player:
-     * prioritizes @creator handles + first meaningful caption/title line (ignoring UI counts
-     * like "34k", "1,130", "Subscribe", "Share", "Remix").
+     * Checks whether an accessibility click event targeted the bottom Shorts navigation tab.
      */
-    fun extractShortsFingerprint(root: AccessibilityNodeInfo): String? {
-        val ignored = setOf(
-            "subscribe", "subscribed", "share", "remix", "shorts", "home",
-            "create", "subscriptions", "you", "pause", "play", "like", "dislike", "comment"
-        )
-        var handle: String? = null
-        var titleLine: String? = null
-
-        walkCollect(root, maxNodes = 120) { node ->
-            val t = node.text?.toString()?.trim().orEmpty()
-            val d = node.contentDescription?.toString()?.trim().orEmpty()
-            val candidate = if (t.isNotEmpty()) t else d
-            if (candidate.length < 3 || candidate.length > 140) return@walkCollect
-            val lower = candidate.lowercase()
-            if (lower in ignored) return@walkCollect
-            if (lower.matches(Regex("""[\d.,]+[kKmMbB]?"""))) return@walkCollect
-
-            if (handle == null && candidate.startsWith("@") && !candidate.contains(" ")) {
-                handle = candidate
-            } else if (
-                titleLine == null &&
-                candidate.length >= 10 &&
-                !lower.startsWith("search ") &&
-                !lower.contains("like this video") &&
-                !lower.contains("open comments")
+    fun isShortsTabClick(node: AccessibilityNodeInfo?): Boolean {
+        var cur = node
+        var depth = 0
+        while (cur != null && depth < 4) {
+            val id = cur.viewIdResourceName ?: ""
+            val desc = cur.contentDescription?.toString() ?: ""
+            if (SHORTS_TAB_IDS.any { id.contains(it, ignoreCase = true) } ||
+                desc.equals("Shorts", ignoreCase = true)
             ) {
-                titleLine = candidate.take(48)
+                return true
             }
+            cur = cur.parent
+            depth++
         }
+        return false
+    }
 
-        return when {
-            handle != null && titleLine != null -> "$handle|$titleLine"
-            handle != null -> handle
-            titleLine != null -> titleLine
-            else -> null
+    /**
+     * Stable creator @handle inside the Shorts player.
+     * Deliberately ignores captions, subtitles, timestamps, and counters so playback
+     * animations NEVER trigger a false "next Short" block.
+     */
+    fun extractShortsHandle(root: AccessibilityNodeInfo): String? {
+        val byHandle = walk(root, maxNodes = 120) { node ->
+            val t = node.text?.toString()?.trim().orEmpty()
+            t.startsWith("@") && t.length in 3..45 && !t.contains(" ") && !t.contains("\n")
         }
+        if (byHandle != null) return byHandle.text?.toString()?.trim()
+
+        // Fallback: check contentDescription of creator handle nodes
+        val byDesc = walk(root, maxNodes = 120) { node ->
+            val d = node.contentDescription?.toString()?.trim().orEmpty()
+            d.startsWith("@") && d.length in 3..45 && !d.contains(" ") && !d.contains("\n")
+        }
+        return byDesc?.contentDescription?.toString()?.trim()
     }
 
     fun extractChannelName(root: AccessibilityNodeInfo): String? {

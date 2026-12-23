@@ -1,6 +1,6 @@
 {
-  "versionName": "1.2.1",
-  "versionCode": 18,
-  "releaseNotes": "ReClaim v1.2.1: Renamed pause button to Accessibility Pause. Includes OS-level banking/ticket package isolation and the fixed YouTube Shorts Focus Mode scroll blocker (reel_recycler + real @handle/caption fingerprinting).",
+  "versionName": "1.2.2",
+  "versionCode": 19,
+  "releaseNotes": "ReClaim v1.2.2: Fixed YouTube Shorts Focus Mode so you can actually watch ONE chosen Short (no more false kicks from Shorts tab highlight, captions/timestamps, micro-scrolls, or the full Shorts toggle), while still blocking the Shorts tab click and scrolling to the next Short.",
   "apkUrl": "https://raw.githubusercontent.com/ayushmanchakraborty254-create/Reclaim/main/releases/ReClaim.apk"
 }
