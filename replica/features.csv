@@ -11,7 +11,7 @@ Start Focus Timer floating CTA bar,Focus,must,yes,yes,S07; exact white pill + li
 App selector modal with search & chips,Focus,must,yes,yes,S11; real PackageManager app search + removable chips
 Per-app Block/Allow radio rules,Focus,must,yes,yes,S11; persisted + enforced by ReClaimAccessibilityService
 YouTube Study Mode (study channels only),Focus,could,pro,yes,Redesigned as For School/College with academic presets (free)
-Browser Study Mode (study sites only),Focus,could,pro,partial,Browser URL-bar interception wired; editable domain whitelist UI next
+Browser Study Mode (study sites only),Focus,could,pro,yes,Browser URL-bar interception + editable blocked domains UI in Blocks
 Focus Schedules list with toggle switches,Schedule,must,yes,yes,S08; real AlarmManager + BootCompletedReceiver
 Suggested schedules horizontal carousel,Schedule,should,yes,yes,S08; quick-add + button
 Create custom Focus Schedule flow,Schedule,must,yes,yes,Native Android TimePickerDialog + Mon-Sun repeat weekday chips

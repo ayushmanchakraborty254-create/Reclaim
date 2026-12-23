@@ -1,6 +1,6 @@
 {
-  "versionName": "0.6.0",
-  "versionCode": 6,
-  "releaseNotes": "ReClaim v0.6.0: New OLED lime & gold hourglass app icon, in-app GitHub updater, first-run notification permission prompt, native TimePicker + weekday chips for Schedules, browser Website Blocker, Strict Mode split-screen/floating-window guard, 7 photorealistic focus themes, 12 free offline ambient soundscapes, and redesigned YouTube Study Mode (For School/College & Focus Mode).",
+  "versionName": "0.7.0",
+  "versionCode": 7,
+  "releaseNotes": "ReClaim v0.7.0: 6 bundled looping stereo ambient audio tracks (Lofi Beats, Cafe Jazz, Deep Focus, Rain, Ocean Waves, Cozy Fireplace) via MediaPlayer + Regain-style grouped Focus Music picker with free Noise & Binaural carousel, editable Blocked Domains UI (Focus parity 100%), Schedule Progress dialog with one-tap JSON backup export.",
   "apkUrl": "https://github.com/ayushmanchakraborty254-create/Reclaim/releases/latest/download/ReClaim.apk"
 }

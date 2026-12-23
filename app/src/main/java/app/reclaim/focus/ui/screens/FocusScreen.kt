@@ -572,35 +572,72 @@ fun ActiveTimerScreen(
 
                 FocusSheetType.MUSIC -> Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 28.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text("Focus Music", color = ReClaimColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text("12 realistic soundscapes · ALL FREE & offline", color = ReClaimColors.TextMuted, fontSize = 12.sp)
-                    Spacer(Modifier.height(6.dp))
-                    LazyColumn(
-                        modifier = Modifier.fillMaxWidth().height(380.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        items(AmbientSound.entries) { sound ->
-                            Row(
+                    // Section 1: Curated Music (Regain S15 exact grouping)
+                    val curated = listOf(
+                        AmbientSound.OFF,
+                        AmbientSound.LOFI_BEATS,
+                        AmbientSound.DEEP_FOCUS,
+                        AmbientSound.RAIN,
+                        AmbientSound.CAFE_JAZZ
+                    )
+                    curated.forEach { sound ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(ReClaimRadius.Md))
+                                .background(if (state.ambientSound == sound) ReClaimColors.AccentMuted else ReClaimColors.Surface)
+                                .clickable { onSelectMusic(sound) }
+                                .padding(horizontal = 14.dp, vertical = 11.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(sound.label, color = ReClaimColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                Text(sound.subtitle, color = ReClaimColors.TextMuted, fontSize = 12.sp)
+                            }
+                            RadioButton(
+                                selected = state.ambientSound == sound,
+                                onClick = { onSelectMusic(sound) },
+                                colors = RadioButtonDefaults.colors(selectedColor = ReClaimColors.Accent, unselectedColor = ReClaimColors.TextMuted)
+                            )
+                        }
+                    }
+
+                    // Section 2: Noise & Binaural Carousel (Regain S15/S16 exact grouping — ALL FREE!)
+                    Spacer(Modifier.height(4.dp))
+                    Text("Focus Soundscapes & Noise · FREE", color = ReClaimColors.ProBg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    val soundscapes = listOf(
+                        AmbientSound.WHITE_NOISE,
+                        AmbientSound.BROWN_NOISE,
+                        AmbientSound.PINK_NOISE,
+                        AmbientSound.BINAURAL_GAMMA,
+                        AmbientSound.BINAURAL_ALPHA,
+                        AmbientSound.BINAURAL_THETA,
+                        AmbientSound.OCEAN_WAVES,
+                        AmbientSound.FIREPLACE
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(soundscapes) { sound ->
+                            val selected = state.ambientSound == sound
+                            Column(
                                 modifier = Modifier
-                                    .fillMaxWidth()
+                                    .width(156.dp)
                                     .clip(RoundedCornerShape(ReClaimRadius.Md))
-                                    .background(if (state.ambientSound == sound) ReClaimColors.AccentMuted else ReClaimColors.Surface)
+                                    .background(if (selected) ReClaimColors.AccentMuted else ReClaimColors.PromoSurface)
+                                    .border(
+                                        width = if (selected) 2.dp else 1.dp,
+                                        color = if (selected) ReClaimColors.Accent else ReClaimColors.ProBg.copy(alpha = 0.45f),
+                                        shape = RoundedCornerShape(ReClaimRadius.Md)
+                                    )
                                     .clickable { onSelectMusic(sound) }
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                    .padding(12.dp)
                             ) {
-                                Column {
-                                    Text(sound.label, color = ReClaimColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                                    Text(sound.subtitle, color = ReClaimColors.TextMuted, fontSize = 12.sp)
-                                }
-                                RadioButton(
-                                    selected = state.ambientSound == sound,
-                                    onClick = { onSelectMusic(sound) },
-                                    colors = RadioButtonDefaults.colors(selectedColor = ReClaimColors.Accent, unselectedColor = ReClaimColors.TextMuted)
-                                )
+                                Text(sound.label, color = if (selected) ReClaimColors.Accent else ReClaimColors.PromoText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Spacer(Modifier.height(2.dp))
+                                Text(sound.subtitle, color = ReClaimColors.TextMuted, fontSize = 11.sp, maxLines = 2)
                             }
                         }
                     }

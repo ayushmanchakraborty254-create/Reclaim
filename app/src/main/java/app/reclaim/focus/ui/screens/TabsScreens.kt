@@ -57,9 +57,11 @@ fun ScheduleScreen(
     onToggleSchedule: (String, Boolean) -> Unit,
     onAddSuggested: (FocusSchedule) -> Unit,
     onCreateSchedule: (name: String, start: String, end: String, daysLabel: String) -> Unit,
+    onExportBackup: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
+    var showProgressDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -72,7 +74,19 @@ fun ScheduleScreen(
             .padding(horizontal = 16.dp)
     ) {
         Spacer(Modifier.height(16.dp))
-        Text("Focus Schedules", color = ReClaimColors.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Focus Schedules", color = ReClaimColors.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            PillButton(
+                text = "Progress",
+                onClick = { showProgressDialog = true },
+                height = 36.dp,
+                isPrimary = false
+            )
+        }
         Spacer(Modifier.height(16.dp))
 
         LazyColumn(
@@ -232,6 +246,37 @@ fun ScheduleScreen(
             dismissButton = {
                 TextButton(onClick = { showCreateDialog = false }) {
                     Text("Cancel", color = ReClaimColors.TextMuted)
+                }
+            }
+        )
+    }
+
+    if (showProgressDialog) {
+        AlertDialog(
+            onDismissRequest = { showProgressDialog = false },
+            containerColor = ReClaimColors.SurfaceElevated,
+            title = { Text("Focus Progress & Backup", color = ReClaimColors.Text) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Focused today: ${formatMinutes(state.focusedMinutesToday)} / ${state.dailyGoalHours}h goal", color = ReClaimColors.Accent, fontWeight = FontWeight.SemiBold)
+                    Text("Current streak: ${state.streakDays} day(s)", color = ReClaimColors.Text)
+                    Text("Active schedules: ${state.schedules.count { it.isEnabled }}", color = ReClaimColors.TextMuted)
+                    Text("Blocked apps selected: ${state.selectedPackages.size}", color = ReClaimColors.TextMuted)
+                    Text("Active tag: ${state.focusTag}", color = ReClaimColors.TextMuted)
+                    Text("Blocked domains: ${state.blockedDomains.size}", color = ReClaimColors.TextMuted)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showProgressDialog = false
+                    onExportBackup()
+                }) {
+                    Text("Export JSON", color = ReClaimColors.Accent)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showProgressDialog = false }) {
+                    Text("Close", color = ReClaimColors.TextMuted)
                 }
             }
         )
@@ -401,11 +446,14 @@ fun BlocksScreen(
     state: ReClaimState,
     onToggleAppLimit: (String) -> Unit,
     onToggleFlag: (String, Boolean) -> Unit,
+    onAddBlockedDomain: (String) -> Unit = {},
+    onRemoveBlockedDomain: (String) -> Unit = {},
     onOpenAccessibilitySettings: () -> Unit = {},
     onOpenUsageSettings: () -> Unit = {},
     onRequestDeviceAdmin: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    var domainInput by remember { mutableStateOf("") }
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -467,6 +515,51 @@ fun BlocksScreen(
         item {
             BlockSwitchRow("Block Websites", "Filter distracting domains during focus", state.blockWebsites) {
                 onToggleFlag("block_websites", it)
+            }
+            if (state.blockWebsites) {
+                Spacer(Modifier.height(8.dp))
+                SectionCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Blocked Domains (${state.blockedDomains.size})", color = ReClaimColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedTextField(
+                                value = domainInput,
+                                onValueChange = { domainInput = it },
+                                placeholder = { Text("e.g. tiktok.com", color = ReClaimColors.TextMuted) },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            PillButton(
+                                text = "Add",
+                                onClick = {
+                                    val clean = domainInput.trim().lowercase()
+                                    if (clean.isNotBlank()) {
+                                        onAddBlockedDomain(clean)
+                                        domainInput = ""
+                                    }
+                                },
+                                height = 42.dp
+                            )
+                        }
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(state.blockedDomains.toList()) { domain ->
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(ReClaimRadius.Pill))
+                                        .background(ReClaimColors.AccentMuted)
+                                        .clickable { onRemoveBlockedDomain(domain) }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                                ) {
+                                    Text("$domain  ×", color = ReClaimColors.Accent, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 

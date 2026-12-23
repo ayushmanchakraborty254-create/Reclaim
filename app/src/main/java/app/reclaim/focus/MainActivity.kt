@@ -68,13 +68,14 @@ import java.util.UUID
 class MainActivity : ComponentActivity() {
 
     private lateinit var repo: ReClaimRepository
-    private val soundEngine = AmbientSoundEngine()
+    private lateinit var soundEngine: AmbientSoundEngine
     private val stateHolder = mutableStateOf(ReClaimState())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         repo = ReClaimRepository(this)
+        soundEngine = AmbientSoundEngine(this)
         stateHolder.value = repo.loadState()
 
         setContent {
@@ -141,7 +142,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        soundEngine.stop()
+        if (::soundEngine.isInitialized) soundEngine.stop()
         super.onDestroy()
     }
 }
@@ -353,6 +354,24 @@ private fun ReClaimApp(
                     onCreateSchedule = { name, start, end, daysLabel ->
                         val created = FocusSchedule(UUID.randomUUID().toString(), name, "🎯", start, end, daysLabel, true)
                         onUpdateState(state.copy(schedules = state.schedules + created))
+                    },
+                    onExportBackup = {
+                        val json = org.json.JSONObject()
+                            .put("app", "ReClaim")
+                            .put("version", "0.7.0")
+                            .put("dailyGoalHours", state.dailyGoalHours)
+                            .put("focusedMinutesToday", state.focusedMinutesToday)
+                            .put("streakDays", state.streakDays)
+                            .put("selectedPackages", org.json.JSONArray(state.selectedPackages.toList()))
+                            .put("blockedDomains", org.json.JSONArray(state.blockedDomains.toList()))
+                            .put("allowedStudyChannels", org.json.JSONArray(state.allowedStudyChannels.toList()))
+                            .toString(2)
+                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "application/json"
+                            putExtra(Intent.EXTRA_SUBJECT, "ReClaim Backup")
+                            putExtra(Intent.EXTRA_TEXT, json)
+                        }
+                        context.startActivity(Intent.createChooser(shareIntent, "Export ReClaim Backup"))
                     }
                 )
                 NavTab.GROUPS -> GroupsScreen(
@@ -387,6 +406,12 @@ private fun ReClaimApp(
                             "strict_split_screen" -> onUpdateState(state.copy(strictSplitScreen = value))
                             "strict_floating_window" -> onUpdateState(state.copy(strictFloatingWindow = value))
                         }
+                    },
+                    onAddBlockedDomain = { domain ->
+                        onUpdateState(state.copy(blockedDomains = state.blockedDomains + domain))
+                    },
+                    onRemoveBlockedDomain = { domain ->
+                        onUpdateState(state.copy(blockedDomains = state.blockedDomains - domain))
                     },
                     onOpenAccessibilitySettings = onOpenAccessibilitySettings,
                     onOpenUsageSettings = onOpenUsageSettings,
