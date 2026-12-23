@@ -41,8 +41,5 @@
 2. Open the downloaded file (enable *Install unknown apps* if asked).
 3. Inside **ReClaim → Blocks**, tap **Enable** on **Accessibility Blocker** and **Usage Access** to activate live blocking.
 
-## iOS Support
-Android `.apk` files cannot run natively on iPhones/iPads. See [`ios/README.md`](ios/README.md) for the planned SwiftUI + Apple Screen Time API (`FamilyControls` / `ManagedSettings`) roadmap.
-
 ## Tech Stack
 - Kotlin · Jetpack Compose · Material 3 · `AccessibilityService` · `UsageStatsManager` · `DeviceAdminReceiver` · `NotificationListenerService` · `AlarmManager` · `MediaPlayer` · `AppWidgetProvider`
