@@ -90,6 +90,7 @@ fun FocusHomeScreen(
     onOpenUsageSettings: () -> Unit,
     onOpenSchedules: () -> Unit,
     onCheckUpdates: () -> Unit = {},
+    onOpenAccount: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -113,7 +114,8 @@ fun FocusHomeScreen(
                 modifier = Modifier
                     .size(42.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFD6C2F5)),
+                    .background(Color(0xFFD6C2F5))
+                    .clickable(onClick = onOpenAccount),
                 contentAlignment = Alignment.Center
             ) {
                 Text(

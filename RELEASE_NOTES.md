@@ -1,19 +1,19 @@
-# ReClaim v0.9.0 — Release Notes
+# ReClaim v1.0.0 — Official Release Notes 🎉
 
-**100% Free · Zero Paywalls · Zero Ads · Offline-First Android**
+**100% Free · Zero Paywalls · Zero Ads · Android Phones, Foldables & Tablets**
 
-[![Download ReClaim v0.9.0 APK](https://img.shields.io/badge/Download-ReClaim%20v0.9.0%20APK-8CE06C?style=for-the-badge&logo=android&logoColor=0B1608)](https://raw.githubusercontent.com/ayushmanchakraborty254-create/Reclaim/main/releases/ReClaim.apk)
+[![Download ReClaim v1.0.0 APK](https://img.shields.io/badge/Download-ReClaim%20v1.0.0%20APK-8CE06C?style=for-the-badge&logo=android&logoColor=0B1608)](https://raw.githubusercontent.com/ayushmanchakraborty254-create/Reclaim/main/releases/ReClaim.apk)
 
-## What's New in v0.9.0
-- **Official ReClaim Sprout Mascot!** Extracted & cleaned 5 custom poses from the mascot sheet (`Hero`, `Happy`, `Calm`, `Determined/Focus`, `Sleepy`) and wired them into `ReClaimMascotSlot(mood)` on Onboarding, Daily Goal setup, and the Blocker Overlay!
-- **Universal Android Phone, Foldable & Tablet Support:**
-  - Removed portrait-only lock so tablets & foldables rotate smoothly
-  - Added `<supports-screens>` covering small, normal, large & xlarge displays
-  - Added responsive centered layout (`maxWidth = 640.dp`) so cards, progress ring, and floating bottom pill nav look balanced on every screen size!
+## What's New in v1.0.0
+- **Native One-Tap Google Sign-In & Supabase Cloud Sync:** Tap your avatar on **Focus Home** → **Continue with Google** (Android Credential Manager — basic scopes only, smooth sign-in from any Google account!) with **Sync Now** and **Restore Backup** powered by Supabase!
+- **Zero Client Secrets in Code:** Only public URL, publishable key, and Web Client ID are used in the app.
 
-## Included From Earlier Builds
-- Real `Compare` tab (7-day focus bar chart + improvement/depreciation `%` trend + share/import `RECLAIM_REPORT` codes)
-- 8 lush zero-noise stereo musical tracks + pure sine Binaural focus beats
-- 7 photorealistic offline focus wallpapers
-- Redesigned YouTube Study Mode (*For School/College* + *Focus Mode*)
-- Live `AccessibilityService` + `BlockerOverlayActivity` + `DeviceAdminReceiver` + `NotificationListenerService` (off by default) + `AlarmManager` schedules + Home Screen Widget + In-app GitHub Updater!
+## Full Feature Highlights
+- **Official ReClaim Sprout Mascot** (5 custom poses: *Hero, Happy, Calm, Determined, Sleepy*)
+- **Real `Compare` Tab** (7-day focus bar chart + improvement/depreciation `%` trend + share/import `RECLAIM_REPORT` codes)
+- **8 Lush Zero-Noise Stereo Music Tracks + Pure Sine Binaural Beats**
+- **7 Photorealistic Offline Focus Themes** (*Aurora, Midnight Forest, Deep Ocean, Rainy Window, Cosmic Nebula, Warm Ember, OLED Minimal*)
+- **Redesigned YouTube Study Mode** (*For School/College* + *Focus Mode*)
+- **Live Blocking Engine** (`AccessibilityService`, `BlockerOverlayActivity`, `DeviceAdminReceiver`, `NotificationListenerService` off by default, `UsageStatsManager` daily limits, `AlarmManager` schedules + native TimePicker & weekday chips)
+- **Universal Android Support** (phones, foldables & tablets)
+- **Home Screen Widget + In-App GitHub Updater**

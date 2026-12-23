@@ -1,6 +1,6 @@
 {
-  "versionName": "0.9.0",
-  "versionCode": 9,
-  "releaseNotes": "ReClaim v0.9.0: Meet ReClaim's official sprout mascot! Added 5 custom mascot poses (Hero, Happy, Calm, Focused/Determined, Sleepy) wired into onboarding, goal setup, and the blocker overlay. Added universal Android phone, foldable & tablet support (responsive centered max-width layout, full rotation & multi-window support).",
+  "versionName": "1.0.0",
+  "versionCode": 10,
+  "releaseNotes": "ReClaim v1.0.0: Official release! Added native one-tap Google Sign-In (Android Credential Manager) with Supabase Cloud Backup & Restore (goals & streaks), your custom ReClaim sprout mascot (5 poses), universal phone/foldable/tablet support, real Compare Weekly Reports with trend graph & friend codes, 8 zero-noise stereo music tracks, 7 photorealistic themes, and redesigned YouTube Study Mode.",
   "apkUrl": "https://raw.githubusercontent.com/ayushmanchakraborty254-create/Reclaim/main/releases/ReClaim.apk"
 }

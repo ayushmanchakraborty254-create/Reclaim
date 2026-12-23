@@ -20,6 +20,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.text.font.FontWeight
+import app.reclaim.focus.auth.AuthSession
+import app.reclaim.focus.auth.SupabaseAuthManager
+import app.reclaim.focus.data.MascotMood
+import app.reclaim.focus.ui.components.PillButton
+import app.reclaim.focus.ui.components.ReClaimMascotSlot
 import app.reclaim.focus.updater.ReClaimUpdateInfo
 import app.reclaim.focus.updater.ReClaimUpdateManager
 import kotlinx.coroutines.launch
@@ -177,6 +185,10 @@ private fun ReClaimApp(
     var availableUpdate by remember { mutableStateOf<ReClaimUpdateInfo?>(null) }
     var downloadProgress by remember { mutableStateOf<Int?>(null) }
 
+    var showAccountDialog by remember { mutableStateOf(false) }
+    var authSession by remember { mutableStateOf<AuthSession?>(SupabaseAuthManager.loadSession(context)) }
+    var authStatus by remember { mutableStateOf<String?>(null) }
+
     // First-run POST_NOTIFICATIONS runtime permission prompt (Android 13+)
     val notifLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -328,6 +340,10 @@ private fun ReClaimApp(
                     onOpenTimerSheet = { showTimerSheet = true },
                     onOpenUsageSettings = onOpenUsageSettings,
                     onOpenSchedules = { activeTab = NavTab.SCHEDULE },
+                    onOpenAccount = {
+                        authStatus = null
+                        showAccountDialog = true
+                    },
                     onCheckUpdates = {
                         updateDialogText = "Checking GitHub for updates..."
                         availableUpdate = null
@@ -461,6 +477,113 @@ private fun ReClaimApp(
                 )
             },
             onDismiss = { showTimerSheet = false }
+        )
+    }
+
+    if (showAccountDialog) {
+        val currentSession = authSession
+        AlertDialog(
+            onDismissRequest = { showAccountDialog = false },
+            containerColor = ReClaimColors.SurfaceElevated,
+            title = {
+                Text(
+                    text = if (currentSession != null) "ReClaim Cloud Account" else "Sign In & Cloud Backup",
+                    color = ReClaimColors.Text,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    ReClaimMascotSlot(
+                        mood = if (currentSession != null) MascotMood.CHEER else MascotMood.IDLE,
+                        sizeDp = 76.dp
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    if (currentSession == null) {
+                        Text(
+                            text = "Back up your focus goals, streaks & weekly reports safely with one-tap Google Sign-In.",
+                            color = ReClaimColors.TextMuted
+                        )
+                        Spacer(Modifier.height(14.dp))
+                        PillButton(
+                            text = "Continue with Google",
+                            onClick = {
+                                authStatus = "Opening Google Sign-In..."
+                                scope.launch {
+                                    SupabaseAuthManager.signInWithGoogle(context)
+                                        .onSuccess { session ->
+                                            authSession = session
+                                            onUpdateState(state.copy(userName = session.displayName))
+                                            authStatus = "Signed in as ${session.email}!"
+                                            SupabaseAuthManager.syncProfileBackup(
+                                                session,
+                                                state.dailyGoalHours,
+                                                state.streakDays
+                                            )
+                                        }
+                                        .onFailure { err ->
+                                            authStatus = err.message ?: "Sign-in cancelled."
+                                        }
+                                }
+                            }
+                        )
+                    } else {
+                        Text(currentSession.displayName, color = ReClaimColors.Text, fontWeight = FontWeight.SemiBold)
+                        Text(currentSession.email, color = ReClaimColors.TextMuted)
+                        Spacer(Modifier.height(12.dp))
+                        PillButton(
+                            text = "Sync Now",
+                            onClick = {
+                                authStatus = "Backing up..."
+                                scope.launch {
+                                    SupabaseAuthManager.syncProfileBackup(
+                                        currentSession,
+                                        state.dailyGoalHours,
+                                        state.streakDays
+                                    ).onSuccess { authStatus = it }
+                                        .onFailure { authStatus = it.message }
+                                }
+                            }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        PillButton(
+                            text = "Restore Backup",
+                            isPrimary = false,
+                            onClick = {
+                                authStatus = "Restoring..."
+                                scope.launch {
+                                    SupabaseAuthManager.restoreProfile(currentSession)
+                                        .onSuccess { (goalH, streak) ->
+                                            onUpdateState(state.copy(dailyGoalHours = goalH, streakDays = streak))
+                                            authStatus = "Restored Goal ${goalH}h & ${streak}d streak!"
+                                        }
+                                        .onFailure { authStatus = it.message }
+                                }
+                            }
+                        )
+                    }
+                    if (authStatus != null) {
+                        Spacer(Modifier.height(10.dp))
+                        Text(authStatus.orEmpty(), color = ReClaimColors.Accent)
+                    }
+                }
+            },
+            confirmButton = {
+                if (currentSession != null) {
+                    TextButton(onClick = {
+                        SupabaseAuthManager.signOut(context)
+                        authSession = null
+                        authStatus = "Signed out."
+                    }) {
+                        Text("Sign Out", color = ReClaimColors.Danger)
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAccountDialog = false }) {
+                    Text("Close", color = ReClaimColors.TextMuted)
+                }
+            }
         )
     }
 
