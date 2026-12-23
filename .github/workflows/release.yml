@@ -1,0 +1,28 @@
+name: Publish ReClaim GitHub Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create GitHub Release and attach ReClaim.apk
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name == 'main' && 'v0.8.0' || github.ref_name }}
+          name: ReClaim ${{ github.ref_name == 'main' && 'v0.8.0' || github.ref_name }}
+          body_path: RELEASE_NOTES.md
+          files: |
+            releases/ReClaim.apk
+            version.json
+          make_latest: "true"
