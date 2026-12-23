@@ -269,27 +269,35 @@ fun PillButton(
     val bg = when {
         !enabled -> ReClaimColors.SurfaceElevated
         isPrimary -> ReClaimColors.CtaBg
-        else -> ReClaimColors.SurfaceElevated
+        else -> ReClaimColors.Surface
     }
     val fg = when {
         !enabled -> ReClaimColors.TextMuted
         isPrimary -> ReClaimColors.CtaText
         else -> ReClaimColors.Text
     }
+    val borderMod = if (!isPrimary) {
+        Modifier.border(1.dp, ReClaimColors.Border, RoundedCornerShape(ReClaimRadius.Pill))
+    } else {
+        Modifier
+    }
     Box(
         modifier = modifier
             .height(height)
             .clip(RoundedCornerShape(ReClaimRadius.Pill))
             .background(bg)
+            .then(borderMod)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             color = fg,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            softWrap = false
         )
     }
 }

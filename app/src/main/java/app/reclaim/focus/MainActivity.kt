@@ -13,10 +13,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
@@ -119,6 +125,13 @@ class MainActivity : ComponentActivity() {
                             ScheduleAlarmReceiver.scheduleDaily(this, sched.id, sched.name, sched.startTime, true)
                             ScheduleAlarmReceiver.scheduleDaily(this, sched.id, sched.name, sched.endTime, false)
                         }
+                        // Automatic background streak launcher icon switching (just like Regain!)
+                        val autoIcon = when {
+                            next.focusedMinutesToday >= next.dailyGoalHours * 60 -> StreakIconVariant.HAPPY
+                            next.activeSession?.isOnBreak == true -> StreakIconVariant.SLEEPY
+                            else -> StreakIconVariant.DEFAULT
+                        }
+                        runCatching { StreakIconSwitcher.apply(this, autoIcon) }
                         runCatching { ReClaimFocusWidget.refreshAll(this) }
                     },
                     onOpenUsageSettings = {
@@ -172,6 +185,144 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         if (::soundEngine.isInitialized) soundEngine.stop()
         super.onDestroy()
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AccountBottomSheet(
+    session: AuthSession?,
+    authStatus: String?,
+    onDismiss: () -> Unit,
+    onGoogleSignIn: () -> Unit,
+    onSignOut: () -> Unit
+) {
+    var avatarBmp by remember(session?.avatarUrl) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(session?.avatarUrl) {
+        avatarBmp = SupabaseAuthManager.loadAvatarBitmap(session?.avatarUrl)
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = ReClaimColors.SurfaceElevated,
+        contentColor = ReClaimColors.Text
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = if (session != null) "Your Account" else "Welcome to ReClaim",
+                color = ReClaimColors.Text,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(12.dp))
+            ReClaimMascotSlot(
+                mood = if (session != null) MascotMood.CHEER else MascotMood.IDLE,
+                sizeDp = 96.dp
+            )
+            Spacer(Modifier.height(16.dp))
+
+            if (session == null) {
+                Text(
+                    text = "Sign in to automatically back up and restore your focus goals, streaks & reports.",
+                    color = ReClaimColors.TextMuted,
+                    fontSize = 13.sp
+                )
+                Spacer(Modifier.height(18.dp))
+                GoogleSignInButton(onClick = onGoogleSignIn)
+            } else {
+                // Sleek rounded Google profile bar with REAL Google profile photo
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(ReClaimRadius.Pill))
+                        .background(ReClaimColors.Surface)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val bmp = avatarBmp
+                    if (bmp != null) {
+                        Image(
+                            bitmap = bmp.asImageBitmap(),
+                            contentDescription = "Google profile photo",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF4285F4)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = session.displayName.firstOrNull()?.uppercase() ?: "G",
+                                color = Color.White,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = session.displayName,
+                            color = ReClaimColors.Text,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = session.email,
+                            color = ReClaimColors.TextMuted,
+                            fontSize = 12.sp,
+                            maxLines = 1
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(ReClaimColors.Accent)
+                    )
+                }
+
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    PillButton(
+                        text = "Switch account",
+                        isPrimary = false,
+                        height = 46.dp,
+                        onClick = onGoogleSignIn,
+                        modifier = Modifier.weight(1f)
+                    )
+                    PillButton(
+                        text = "Log out",
+                        isPrimary = false,
+                        height = 46.dp,
+                        onClick = onSignOut,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            if (authStatus != null) {
+                Spacer(Modifier.height(12.dp))
+                Text(authStatus, color = ReClaimColors.Accent, fontSize = 12.sp)
+            }
+        }
     }
 }
 
@@ -497,170 +648,47 @@ private fun ReClaimApp(
     }
 
     if (showAccountDialog) {
-        val currentSession = authSession
-        fun runGoogleSignIn() {
-            authStatus = "Opening Google Sign-In..."
-            scope.launch {
-                SupabaseAuthManager.signInWithGoogle(context)
-                    .onSuccess { session ->
-                        authSession = session
-                        authStatus = "Checking cloud backup..."
-                        val restored = SupabaseAuthManager.restoreProfile(session)
-                        if (restored.isSuccess) {
-                            val (goalH, streak) = restored.getOrThrow()
-                            onUpdateState(
-                                state.copy(
-                                    userName = session.displayName,
-                                    dailyGoalHours = goalH,
-                                    streakDays = streak
+        AccountBottomSheet(
+            session = authSession,
+            authStatus = authStatus,
+            onDismiss = { showAccountDialog = false },
+            onGoogleSignIn = {
+                authStatus = "Opening Google Sign-In..."
+                scope.launch {
+                    SupabaseAuthManager.signInWithGoogle(context)
+                        .onSuccess { session ->
+                            authSession = session
+                            authStatus = "Checking cloud backup..."
+                            val restored = SupabaseAuthManager.restoreProfile(session)
+                            if (restored.isSuccess) {
+                                val (goalH, streak) = restored.getOrThrow()
+                                onUpdateState(
+                                    state.copy(
+                                        userName = session.displayName,
+                                        dailyGoalHours = goalH,
+                                        streakDays = streak
+                                    )
                                 )
-                            )
-                            authStatus = "Cloud data detected & restored!"
-                        } else {
-                            onUpdateState(state.copy(userName = session.displayName))
-                            SupabaseAuthManager.syncProfileBackup(
-                                session,
-                                state.dailyGoalHours,
-                                state.streakDays
-                            )
-                            authStatus = "Synced automatically!"
-                        }
-                    }
-                    .onFailure { err ->
-                        authStatus = err.message ?: "Sign-in cancelled."
-                    }
-            }
-        }
-
-        AlertDialog(
-            onDismissRequest = { showAccountDialog = false },
-            containerColor = ReClaimColors.SurfaceElevated,
-            title = {
-                Text(
-                    text = if (currentSession != null) "Your Account" else "Welcome to ReClaim",
-                    color = ReClaimColors.Text,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    ReClaimMascotSlot(
-                        mood = if (currentSession != null) MascotMood.CHEER else MascotMood.IDLE,
-                        sizeDp = 96.dp
-                    )
-                    Spacer(Modifier.height(14.dp))
-                    if (currentSession == null) {
-                        Text(
-                            text = "Sign in to auto-sync your focus goals, streaks & reports across devices.",
-                            color = ReClaimColors.TextMuted,
-                            fontSize = 13.sp
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        GoogleSignInButton(onClick = { runGoogleSignIn() })
-                    } else {
-                        // Sleek rounded Google Account profile bar
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(ReClaimRadius.Pill))
-                                .background(ReClaimColors.Surface)
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFF4285F4)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = currentSession.displayName.firstOrNull()?.uppercase() ?: "G",
-                                    color = Color.White,
-                                    fontSize = 17.sp,
-                                    fontWeight = FontWeight.Bold
+                                authStatus = "Cloud data detected & restored!"
+                            } else {
+                                onUpdateState(state.copy(userName = session.displayName))
+                                SupabaseAuthManager.syncProfileBackup(
+                                    session,
+                                    state.dailyGoalHours,
+                                    state.streakDays
                                 )
+                                authStatus = "Synced automatically!"
                             }
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = currentSession.displayName,
-                                    color = ReClaimColors.Text,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1
-                                )
-                                Text(
-                                    text = currentSession.email,
-                                    color = ReClaimColors.TextMuted,
-                                    fontSize = 12.sp,
-                                    maxLines = 1
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .size(10.dp)
-                                    .clip(CircleShape)
-                                    .background(ReClaimColors.Accent)
-                            )
                         }
-                        Spacer(Modifier.height(14.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            PillButton(
-                                text = "Switch account",
-                                isPrimary = false,
-                                height = 40.dp,
-                                onClick = { runGoogleSignIn() },
-                                modifier = Modifier.weight(1f)
-                            )
-                            PillButton(
-                                text = "Log out",
-                                isPrimary = false,
-                                height = 40.dp,
-                                onClick = {
-                                    SupabaseAuthManager.signOut(context)
-                                    authSession = null
-                                    authStatus = "Signed out."
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
+                        .onFailure { err ->
+                            authStatus = err.message ?: "Sign-in cancelled."
                         }
-                    }
-
-                    Spacer(Modifier.height(14.dp))
-                    Text("App Icon", color = ReClaimColors.TextMuted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                    Spacer(Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        StreakIconVariant.entries.forEach { variant ->
-                            PillButton(
-                                text = variant.label.substringBefore(" "),
-                                isPrimary = false,
-                                height = 34.dp,
-                                onClick = {
-                                    StreakIconSwitcher.apply(context, variant)
-                                    authStatus = "Launcher icon set to ${variant.label}!"
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-
-                    if (authStatus != null) {
-                        Spacer(Modifier.height(10.dp))
-                        Text(authStatus.orEmpty(), color = ReClaimColors.Accent, fontSize = 12.sp)
-                    }
                 }
             },
-            confirmButton = {
-                TextButton(onClick = { showAccountDialog = false }) {
-                    Text("Done", color = ReClaimColors.Accent)
-                }
+            onSignOut = {
+                SupabaseAuthManager.signOut(context)
+                authSession = null
+                authStatus = "Signed out."
             }
         )
     }

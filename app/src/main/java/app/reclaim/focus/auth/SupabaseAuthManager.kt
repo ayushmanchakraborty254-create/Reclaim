@@ -16,7 +16,8 @@ data class AuthSession(
     val userId: String,
     val email: String,
     val displayName: String,
-    val accessToken: String
+    val accessToken: String,
+    val avatarUrl: String? = null
 )
 
 /**
@@ -38,7 +39,8 @@ object SupabaseAuthManager {
         val uid = p.getString("user_id", null) ?: return null
         val email = p.getString("email", "") ?: ""
         val name = p.getString("display_name", "Friend") ?: "Friend"
-        return AuthSession(uid, email, name, token)
+        val avatar = p.getString("avatar_url", null)
+        return AuthSession(uid, email, name, token, avatar)
     }
 
     fun signOut(context: Context) {
@@ -107,8 +109,11 @@ object SupabaseAuthManager {
                 ?.ifBlank { meta.optString("name", "") }
                 ?.ifBlank { email.substringBefore("@") }
                 ?: email.substringBefore("@").ifBlank { "Friend" }
+            val avatarUrl = meta?.optString("avatar_url")
+                ?.ifBlank { meta.optString("picture", "") }
+                ?.ifBlank { null }
 
-            AuthSession(uid, email, displayName, token)
+            AuthSession(uid, email, displayName, token, avatarUrl)
         }
     }
 
@@ -171,12 +176,25 @@ object SupabaseAuthManager {
         }
     }
 
+    suspend fun loadAvatarBitmap(urlString: String?): android.graphics.Bitmap? = withContext(Dispatchers.IO) {
+        if (urlString.isNullOrBlank()) return@withContext null
+        runCatching {
+            val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 6_000
+                readTimeout = 8_000
+                instanceFollowRedirects = true
+            }
+            conn.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }
+        }.getOrNull()
+    }
+
     private fun saveSession(context: Context, session: AuthSession) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString("user_id", session.userId)
             .putString("email", session.email)
             .putString("display_name", session.displayName)
             .putString("access_token", session.accessToken)
+            .putString("avatar_url", session.avatarUrl)
             .apply()
     }
 }

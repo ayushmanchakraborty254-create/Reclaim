@@ -29,9 +29,15 @@ class ReClaimFocusWidget : AppWidgetProvider() {
             val goalHours = prefs.getInt("daily_goal_hours", 3)
             val streak = prefs.getInt("streak_days", 1)
 
+            val mascotRes = when {
+                focusedMin >= goalHours * 60 -> R.drawable.mascot_happy
+                focusedMin > 0 -> R.drawable.mascot_calm
+                else -> R.drawable.mascot_hero
+            }
             val views = RemoteViews(context.packageName, R.layout.widget_focus).apply {
                 setTextViewText(R.id.widget_focus_value, formatMinutes(focusedMin))
                 setTextViewText(R.id.widget_focus_goal, "Goal ${goalHours}h · ${streak}d streak")
+                setImageViewResource(R.id.widget_mascot_img, mascotRes)
                 val intent = Intent(context, MainActivity::class.java)
                 val pi = PendingIntent.getActivity(
                     context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
