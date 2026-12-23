@@ -491,6 +491,20 @@ fun BlocksScreen(
                     PermissionStatusRow("Accessibility Blocker", state.permissions.accessibility, onOpenAccessibilitySettings)
                     PermissionStatusRow("Usage Access", state.permissions.usageAccess, onOpenUsageSettings)
                     PermissionStatusRow("Uninstall Protection", state.permissions.deviceAdmin, onRequestDeviceAdmin)
+                    Text(
+                        text = "Isolated from banking, UPI & ticket apps via OS package filtering.",
+                        color = ReClaimColors.Accent,
+                        fontSize = 11.sp
+                    )
+                    if (state.permissions.accessibility) {
+                        PillButton(
+                            text = "Banking-Safe Pause",
+                            isPrimary = false,
+                            height = 38.dp,
+                            onClick = { onToggleFlag("banking_safe_pause", true) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(8.dp))

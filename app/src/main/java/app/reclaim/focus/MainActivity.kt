@@ -605,6 +605,11 @@ private fun ReClaimApp(
                             "strict_uninstall" -> if (value) onRequestDeviceAdmin()
                             "strict_split_screen" -> onUpdateState(state.copy(strictSplitScreen = value))
                             "strict_floating_window" -> onUpdateState(state.copy(strictFloatingWindow = value))
+                            "banking_safe_pause" -> {
+                                val paused = app.reclaim.focus.service.ReClaimAccessibilityService.pauseForBanking()
+                                if (!paused) onOpenAccessibilitySettings()
+                                onUpdateState(state.copy(permissions = state.permissions.copy(accessibility = false)))
+                            }
                         }
                     },
                     onAddBlockedDomain = { domain ->

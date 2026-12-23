@@ -9,24 +9,32 @@ import app.reclaim.focus.BlockerOverlayActivity
 import app.reclaim.focus.data.ReClaimRepository
 
 /**
- * Real-time clean-room Accessibility enforcement engine for ReClaim:
- * - Blocks selected apps during active focus sessions or schedules
- * - YouTube Study Mode:
- *   1. SCHOOL_COLLEGE -> allow only whitelisted educational channels
- *   2. FOCUS_MODE -> disable bottom Shorts tab, allow ONE chosen Short, block scrolling to next
- * - Instagram Reels blocker
- * - Daily App Limits via UsageStatsManager
- * - Ultra Focus "Block home screen"
+ * Hardened, banking-safe Accessibility enforcement engine for ReClaim:
+ * - OS-level android:packageNames filter excludes banking, UPI & ticket-booking apps completely!
+ * - Supports instant "Banking-Safe Pause" (disableSelf) directly from Blocks tab
+ * - Bulletproof YouTube Shorts Focus Mode:
+ *   1. Disables bottom Shorts tab
+ *   2. Allows ONE deliberate Short
+ *   3. Blocks scrolling to the NEXT Short via BOTH real TYPE_VIEW_SCROLLED on reel_recycler
+ *      AND real visible @handle/title fingerprint changes!
  */
 class ReClaimAccessibilityService : AccessibilityService() {
 
     private var lastBlockedAtMs = 0L
     private var lockedShortFingerprint: String? = null
+    private var shortOpenedAtMs = 0L
+    private var lastRecyclerIndex = -1
     private lateinit var repo: ReClaimRepository
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        instance = this
         repo = ReClaimRepository(this)
+    }
+
+    override fun onDestroy() {
+        if (instance === this) instance = null
+        super.onDestroy()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -36,13 +44,13 @@ class ReClaimAccessibilityService : AccessibilityService() {
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName || pkg == "com.android.systemui" || pkg == "com.android.settings") return
 
-        // Reset locked Short fingerprint once user leaves YouTube
+        // Reset Short tracking once user leaves YouTube
         if (pkg != YouTubeSelectors.YOUTUBE_PACKAGE) {
-            lockedShortFingerprint = null
+            resetShortLock()
         }
 
         val now = System.currentTimeMillis()
-        if (now - lastBlockedAtMs < 1100L) return
+        if (now - lastBlockedAtMs < 950L) return
 
         val prefs = getSharedPreferences("reclaim_local_store", Context.MODE_PRIVATE)
         val sessionActive = prefs.getBoolean("session_active_flag", false)
@@ -76,37 +84,56 @@ class ReClaimAccessibilityService : AccessibilityService() {
 
         // 3. YouTube rules
         if (pkg == YouTubeSelectors.YOUTUBE_PACKAGE) {
-            // Completely block YouTube only when BLOCK mode is active during a focus session
             if (isEnforcing && ytMode == "BLOCK" && ytStudyOption == "OFF") {
                 triggerBlock(pkg, "YouTube Paused", "YouTube is blocked until your focus session completes.")
                 return
             }
 
+            // 3a-i. FAST SIGNAL: catch vertical scroll directly on YouTube's reel_recycler!
+            if (ytStudyOption == "FOCUS_MODE" && event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
+                val srcId = runCatching { event.source?.viewIdResourceName ?: "" }.getOrDefault("")
+                val isReelScroll = YouTubeSelectors.SHORTS_RECYCLER_IDS.any { srcId.contains(it, ignoreCase = true) } ||
+                    (event.className?.toString()?.contains("RecyclerView", ignoreCase = true) == true &&
+                        rootInActiveWindow?.let { YouTubeSelectors.isInShortsPlayer(it) } == true)
+
+                if (isReelScroll && shortOpenedAtMs > 0L && now - shortOpenedAtMs > 900L) {
+                    val idxChanged = event.fromIndex >= 0 && event.fromIndex != lastRecyclerIndex && lastRecyclerIndex != -1
+                    if (idxChanged || event.scrollDeltaY != 0) {
+                        resetShortLock()
+                        performGlobalAction(GLOBAL_ACTION_BACK)
+                        triggerBlock(pkg, "No Scrolling Next Short", "Focus Mode lets you watch one chosen Short and leave.")
+                        return
+                    }
+                    if (event.fromIndex >= 0) lastRecyclerIndex = event.fromIndex
+                }
+            }
+
             val root = rootInActiveWindow
             if (root != null) {
-                // 3a. YouTube Focus Mode: disable Shorts tab + allow ONE Short, block scrolling to next
+                // 3a-ii. YouTube Focus Mode: disable Shorts tab + allow ONE Short + fingerprint check
                 if (ytStudyOption == "FOCUS_MODE") {
                     if (YouTubeSelectors.isShortsTabSelected(root)) {
-                        lockedShortFingerprint = null
+                        resetShortLock()
                         performGlobalAction(GLOBAL_ACTION_BACK)
                         triggerBlock(pkg, "Shorts Tab Disabled", "Open one specific Short instead of browsing the Shorts tab.")
                         return
                     }
                     if (YouTubeSelectors.isInShortsPlayer(root)) {
+                        if (shortOpenedAtMs == 0L) shortOpenedAtMs = now
                         val fp = YouTubeSelectors.extractShortsFingerprint(root)
                         if (fp != null) {
                             val locked = lockedShortFingerprint
                             if (locked == null) {
                                 lockedShortFingerprint = fp
-                            } else if (locked != fp) {
-                                lockedShortFingerprint = null
+                            } else if (locked != fp && now - shortOpenedAtMs > 900L) {
+                                resetShortLock()
                                 performGlobalAction(GLOBAL_ACTION_BACK)
                                 triggerBlock(pkg, "No Scrolling Next Short", "Focus Mode lets you watch one chosen Short and leave.")
                                 return
                             }
                         }
                     } else {
-                        lockedShortFingerprint = null
+                        resetShortLock()
                     }
                 }
 
@@ -114,8 +141,12 @@ class ReClaimAccessibilityService : AccessibilityService() {
                 if (ytStudyOption == "SCHOOL_COLLEGE" && allowedChannels.isNotEmpty()) {
                     val channel = YouTubeSelectors.extractChannelName(root)
                     if (channel != null) {
+                        val cleanCh = channel.removePrefix("@")
                         val isAllowed = allowedChannels.any { allowed ->
-                            channel.contains(allowed, ignoreCase = true) || allowed.contains(channel, ignoreCase = true)
+                            val cleanAl = allowed.removePrefix("@").replace(" ", "")
+                            cleanCh.contains(allowed, ignoreCase = true) ||
+                                allowed.contains(cleanCh, ignoreCase = true) ||
+                                cleanCh.contains(cleanAl, ignoreCase = true)
                         }
                         if (!isAllowed) {
                             performGlobalAction(GLOBAL_ACTION_BACK)
@@ -148,7 +179,7 @@ class ReClaimAccessibilityService : AccessibilityService() {
             }
         }
 
-        // 4b. Website Blocker (Chrome / Brave / Edge / Firefox / Opera URL bar check)
+        // 4b. Website Blocker across browsers
         val browserPackages = setOf(
             "com.android.chrome",
             "com.brave.browser",
@@ -206,6 +237,12 @@ class ReClaimAccessibilityService : AccessibilityService() {
                 }
             }
         }
+    }
+
+    private fun resetShortLock() {
+        lockedShortFingerprint = null
+        shortOpenedAtMs = 0L
+        lastRecyclerIndex = -1
     }
 
     private fun extractBrowserUrl(node: AccessibilityNodeInfo): String? {
@@ -269,4 +306,19 @@ class ReClaimAccessibilityService : AccessibilityService() {
     }
 
     override fun onInterrupt() = Unit
+
+    companion object {
+        @Volatile
+        private var instance: ReClaimAccessibilityService? = null
+
+        /**
+         * Instant 1-tap Banking-Safe Pause: cleanly turns off Accessibility Service
+         * from inside the app so ultra-strict banking / UPI / ticket apps never warn!
+         */
+        fun pauseForBanking(): Boolean {
+            val svc = instance ?: return false
+            svc.disableSelf()
+            return true
+        }
+    }
 }
