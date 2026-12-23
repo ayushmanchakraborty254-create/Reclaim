@@ -68,8 +68,11 @@ import app.reclaim.focus.data.AmbientSound
 import app.reclaim.focus.data.AppBlockMode
 import app.reclaim.focus.data.FocusTheme
 import app.reclaim.focus.data.InstalledAppInfo
+import app.reclaim.focus.data.MascotMood
 import app.reclaim.focus.data.ReClaimState
 import app.reclaim.focus.data.YouTubeStudyOption
+import app.reclaim.focus.ui.components.MascotBuddyBanner
+import app.reclaim.focus.ui.components.ReClaimMascotSlot
 import app.reclaim.focus.theme.ReClaimColors
 import app.reclaim.focus.theme.ReClaimRadius
 import app.reclaim.focus.ui.components.FocusProgressRing
@@ -155,14 +158,38 @@ fun FocusHomeScreen(
             }
         }
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(18.dp))
         FocusProgressRing(
             focusedMinutes = state.focusedMinutesToday,
             goalHours = state.dailyGoalHours,
             centerLabel = formatMinutes(state.focusedMinutesToday),
-            subtitle = "Focus goal ${state.dailyGoalHours}h"
+            subtitle = "Focus goal ${state.dailyGoalHours}h",
+            sizeDp = 196.dp
         )
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(14.dp))
+        val goalDone = state.focusedMinutesToday >= state.dailyGoalHours * 60
+        val buddyMood = when {
+            goalDone -> MascotMood.CHEER
+            state.focusedMinutesToday > 0 -> MascotMood.FOCUS
+            else -> MascotMood.IDLE
+        }
+        val buddyLines = when {
+            goalDone -> listOf(
+                "Goal crushed! So proud of you! 🎉",
+                "You nailed all ${state.dailyGoalHours}h today! Take a happy stretch!"
+            )
+            state.focusedMinutesToday > 0 -> listOf(
+                "Nice flow — ${formatMinutes(state.focusedMinutesToday)} locked in today!",
+                "Keep going! Small sprints build big streaks."
+            )
+            else -> listOf(
+                "Hey ${state.userName}! Ready for a quick 25m sprint?",
+                "Tap Start below and I'll guard your focus apps!",
+                "One distraction-free session beats 3 noisy hours."
+            )
+        }
+        MascotBuddyBanner(mood = buddyMood, messages = buddyLines)
+        Spacer(Modifier.height(14.dp))
         SegmentedUsageBar(usage = state.usageSummary, onClick = onOpenUsageSettings)
         Spacer(Modifier.height(20.dp))
 
@@ -407,29 +434,43 @@ fun ActiveTimerScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top subtle status pill
-            Spacer(Modifier.height(8.dp))
+            // Top animated sprout companion pill during active focus / break
+            Spacer(Modifier.height(6.dp))
             Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(ReClaimRadius.Pill))
-                    .background(Color.Black.copy(alpha = 0.35f))
-                    .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(ReClaimRadius.Pill))
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.MusicNote,
-                    contentDescription = null,
-                    tint = theme.accent,
-                    modifier = Modifier.size(16.dp)
+                ReClaimMascotSlot(
+                    mood = if (session.isOnBreak || session.isPaused) MascotMood.ENCOURAGE else MascotMood.FOCUS,
+                    sizeDp = 42.dp,
+                    useSleepy = session.isOnBreak || session.isPaused
                 )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = if (state.ambientSound == AmbientSound.OFF) "${state.selectedPackages.size} apps paused" else state.ambientSound.label,
-                    color = ReClaimColors.Text,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium
-                )
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(ReClaimRadius.Pill))
+                        .background(Color.Black.copy(alpha = 0.35f))
+                        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(ReClaimRadius.Pill))
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.MusicNote,
+                        contentDescription = null,
+                        tint = theme.accent,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = when {
+                            session.isOnBreak -> "Taking a breather..."
+                            state.ambientSound == AmbientSound.OFF -> "${state.selectedPackages.size} apps paused"
+                            else -> state.ambientSound.label
+                        },
+                        color = ReClaimColors.Text,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
             }
 
             // Center dark circle matching Regain S13

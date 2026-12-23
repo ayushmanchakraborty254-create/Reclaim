@@ -39,10 +39,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.reclaim.focus.data.FriendWeeklyReport
+import app.reclaim.focus.data.MascotMood
 import app.reclaim.focus.data.ReClaimState
 import app.reclaim.focus.theme.ReClaimColors
 import app.reclaim.focus.theme.ReClaimRadius
 import app.reclaim.focus.ui.components.DashedCard
+import app.reclaim.focus.ui.components.MascotBuddyBanner
 import app.reclaim.focus.ui.components.PillButton
 import app.reclaim.focus.ui.components.SectionCard
 import app.reclaim.focus.ui.components.formatMinutes
@@ -104,6 +106,21 @@ fun CompareReportsScreen(
                 Text("Weekly Report", color = ReClaimColors.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 TrendBadge(trendPercent = trendPercent, hasPrev = lastWeekTotal > 0)
             }
+            Spacer(Modifier.height(10.dp))
+            MascotBuddyBanner(
+                mood = if (trendPercent > 0) MascotMood.CHEER else MascotMood.ENCOURAGE,
+                messages = if (trendPercent > 0) {
+                    listOf(
+                        "You're up +$trendPercent% vs last week! Keep sprouting! 🌱",
+                        "Share your report and cheer on your friends!"
+                    )
+                } else {
+                    listOf(
+                        "Fresh week ahead — even 25m today grows your bar!",
+                        "Add a friend's code to stay accountable together!"
+                    )
+                }
+            )
         }
 
         // Personal 7-day focus graph with improvement / depreciation indicator

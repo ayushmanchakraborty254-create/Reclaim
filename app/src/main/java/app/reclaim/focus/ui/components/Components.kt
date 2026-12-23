@@ -1,7 +1,21 @@
 package app.reclaim.focus.ui.components
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -69,20 +83,64 @@ import kotlin.math.sin
 fun ReClaimMascotSlot(
     mood: MascotMood = MascotMood.IDLE,
     sizeDp: Dp = 72.dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    useSleepy: Boolean = false
 ) {
-    val resId = when (mood) {
-        MascotMood.IDLE -> R.drawable.mascot_hero
-        MascotMood.FOCUS -> R.drawable.mascot_focus
-        MascotMood.CHEER -> R.drawable.mascot_happy
-        MascotMood.ENCOURAGE -> R.drawable.mascot_calm
+    val resId = when {
+        useSleepy -> R.drawable.mascot_sleepy
+        mood == MascotMood.IDLE -> R.drawable.mascot_hero
+        mood == MascotMood.FOCUS -> R.drawable.mascot_focus
+        mood == MascotMood.CHEER -> R.drawable.mascot_happy
+        else -> R.drawable.mascot_calm
     }
+
+    val infinite = rememberInfiniteTransition(label = "mascot_life")
+    val swayPeriod = if (mood == MascotMood.CHEER) 900 else 1900
+    val sway by infinite.animateFloat(
+        initialValue = -4.5f,
+        targetValue = 4.5f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(swayPeriod, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "sway"
+    )
+    val bob by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = if (useSleepy) -2f else -5f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "bob"
+    )
+
+    var popped by remember { mutableStateOf(false) }
+    LaunchedEffect(popped) {
+        if (popped) {
+            delay(220L)
+            popped = false
+        }
+    }
+    val popScale by animateFloatAsState(
+        targetValue = if (popped) 1.18f else 1.0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "pop"
+    )
+
     Box(
         modifier = modifier
             .size(sizeDp)
+            .graphicsLayer {
+                translationY = bob
+                rotationZ = sway
+                scaleX = popScale
+                scaleY = popScale
+            }
             .clip(CircleShape)
             .background(Color(0xFFFAF5F0))
-            .border(2.dp, ReClaimColors.Accent.copy(alpha = 0.75f), CircleShape),
+            .border(2.dp, ReClaimColors.Accent.copy(alpha = 0.8f), CircleShape)
+            .clickable { popped = true },
         contentAlignment = Alignment.Center
     ) {
         Image(
@@ -91,6 +149,50 @@ fun ReClaimMascotSlot(
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
+    }
+}
+
+/**
+ * Playful Regain-style mascot + speech bubble buddy card.
+ * Tap anywhere on the buddy to cycle friendly encouragement lines!
+ */
+@Composable
+fun MascotBuddyBanner(
+    mood: MascotMood,
+    messages: List<String>,
+    useSleepy: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    var msgIdx by remember(messages) { mutableIntStateOf(0) }
+    val currentMsg = messages.getOrElse(msgIdx % messages.size.coerceAtLeast(1)) { "Let's focus together!" }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable { msgIdx = (msgIdx + 1) % messages.size.coerceAtLeast(1) },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        ReClaimMascotSlot(mood = mood, sizeDp = 54.dp, useSleepy = useSleepy)
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 16.dp, bottomEnd = 16.dp, bottomStart = 16.dp))
+                .background(ReClaimColors.Surface)
+                .border(
+                    1.dp,
+                    ReClaimColors.Accent.copy(alpha = 0.32f),
+                    RoundedCornerShape(topStart = 4.dp, topEnd = 16.dp, bottomEnd = 16.dp, bottomStart = 16.dp)
+                )
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
+            Text(
+                text = currentMsg,
+                color = ReClaimColors.Text,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
     }
 }
 
