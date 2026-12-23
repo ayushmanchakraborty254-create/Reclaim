@@ -81,6 +81,8 @@ class ReClaimRepository(private val context: Context) {
             strictSplitScreen = prefs.getBoolean("strict_split_screen", false),
             strictFloatingWindow = prefs.getBoolean("strict_floating_window", false),
             groups = groups,
+            dailyHistory = loadDailyHistory(focusedMinutes),
+            friendReports = loadFriendReports(),
             usageSummary = queryTodayUsage(),
             permissions = getPermissionStatus()
         )
@@ -89,6 +91,10 @@ class ReClaimRepository(private val context: Context) {
     fun saveState(state: ReClaimState) {
         val active = state.activeSession != null
         val paused = state.activeSession?.isPaused ?: false
+        val todayKey = todayDateKey()
+        val updatedHistory = state.dailyHistory.toMutableMap().apply {
+            this[todayKey] = state.focusedMinutesToday
+        }
         prefs.edit()
             .putBoolean("onboarding_done", state.onboardingDone)
             .putInt("daily_goal_hours", state.dailyGoalHours)
@@ -119,6 +125,72 @@ class ReClaimRepository(private val context: Context) {
         saveSchedules(state.schedules)
         saveAppLimits(state.appLimits)
         saveGroups(state.groups)
+        saveDailyHistory(updatedHistory)
+        saveFriendReports(state.friendReports)
+    }
+
+    private fun todayDateKey(): String {
+        val cal = Calendar.getInstance()
+        return "%04d-%02d-%02d".format(
+            cal.get(Calendar.YEAR),
+            cal.get(Calendar.MONTH) + 1,
+            cal.get(Calendar.DAY_OF_MONTH)
+        )
+    }
+
+    private fun saveDailyHistory(map: Map<String, Int>) {
+        val obj = JSONObject()
+        map.forEach { (k, v) -> obj.put(k, v) }
+        prefs.edit().putString("daily_history_json", obj.toString()).apply()
+    }
+
+    private fun loadDailyHistory(todayFallback: Int): Map<String, Int> {
+        val raw = prefs.getString("daily_history_json", null)
+        val result = mutableMapOf<String, Int>()
+        if (raw != null) {
+            runCatching {
+                val obj = JSONObject(raw)
+                obj.keys().forEach { k -> result[k] = obj.optInt(k, 0) }
+            }
+        }
+        val todayKey = todayDateKey()
+        result[todayKey] = maxOf(result[todayKey] ?: 0, todayFallback)
+        return result
+    }
+
+    private fun saveFriendReports(list: List<FriendWeeklyReport>) {
+        val arr = JSONArray()
+        list.forEach { f ->
+            arr.put(
+                JSONObject()
+                    .put("id", f.id)
+                    .put("name", f.name)
+                    .put("dailyMinutes", JSONArray(f.dailyMinutes))
+                    .put("streakDays", f.streakDays)
+                    .put("topTag", f.topTag)
+                    .put("trendPercent", f.trendPercent)
+            )
+        }
+        prefs.edit().putString("friend_reports_json", arr.toString()).apply()
+    }
+
+    private fun loadFriendReports(): List<FriendWeeklyReport> {
+        val raw = prefs.getString("friend_reports_json", null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                val dm = o.getJSONArray("dailyMinutes")
+                FriendWeeklyReport(
+                    id = o.getString("id"),
+                    name = o.getString("name"),
+                    dailyMinutes = (0 until dm.length()).map { dm.optInt(it, 0) },
+                    streakDays = o.optInt("streakDays", 1),
+                    topTag = o.optString("topTag", "Study"),
+                    trendPercent = o.optInt("trendPercent", 0)
+                )
+            }
+        }.getOrDefault(emptyList())
     }
 
     fun getPermissionStatus(): PermissionStatus = PermissionStatus(

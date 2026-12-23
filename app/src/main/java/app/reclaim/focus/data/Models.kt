@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.Color
 enum class NavTab(val label: String) {
     FOCUS("Focus"),
     SCHEDULE("Schedule"),
-    GROUPS("Groups"),
+    GROUPS("Compare"),
     BLOCKS("Blocks")
 }
 
@@ -36,19 +36,27 @@ enum class MascotMood {
 
 enum class AmbientSound(val label: String, val subtitle: String) {
     OFF("No music", "Silent focus"),
-    LOFI_BEATS("Lofi Beats", "Warm chords & soft vinyl crackle"),
-    CAFE_JAZZ("Cafe Jazz", "Rhodes harmony & cozy room murmur"),
-    RAIN("Rain Focus Ambience", "Layered stereo rainfall & breeze"),
-    OCEAN_WAVES("Ocean Waves", "Slow rolling coastal surf"),
-    FIREPLACE("Cozy Fireplace", "Warm rumble & crackling embers"),
-    DEEP_FOCUS("Deep Focus Ambience", "Low harmonic breath drone"),
-    WHITE_NOISE("White Noise", "Crisp background mask"),
-    PINK_NOISE("Pink Noise", "Balanced soft waterfall"),
-    BROWN_NOISE("Brown Noise", "Deep cozy rumble"),
-    BINAURAL_GAMMA("Gamma 40Hz", "Peak focus beat (headphones)"),
-    BINAURAL_ALPHA("Alpha 10Hz", "Calm alert study (headphones)"),
-    BINAURAL_THETA("Theta 6Hz", "Deep creative flow (headphones)")
+    LOFI_BEATS("Lofi Beats", "Warm Rhodes chords & soft heartbeat kick"),
+    DEEP_FOCUS("Deep Focus Ambience", "Velvet cello drone with stereo swell"),
+    CAFE_JAZZ("Cafe Jazz", "Clean electric piano & upright bass"),
+    MIDNIGHT_PIANO("Midnight Piano", "Soft felt-piano pentatonic arpeggios"),
+    ZEN_BOWLS("Zen Singing Bowls", "Resonant Tibetan bowl harmonics"),
+    AMBIENT_PAD("Ambient Synth Pad", "Floating space-ambient chords"),
+    CALM_GUITAR("Calm Guitar", "Warm plucked acoustic harmonics"),
+    SOFT_BREEZE("Warm Low Drone", "Deep ultra-soft harmonic swell"),
+    BINAURAL_GAMMA("Gamma 40Hz", "Pure sine focus beat (headphones)"),
+    BINAURAL_ALPHA("Alpha 10Hz", "Pure sine calm study (headphones)"),
+    BINAURAL_THETA("Theta 6Hz", "Pure sine deep flow (headphones)")
 }
+
+data class FriendWeeklyReport(
+    val id: String,
+    val name: String,
+    val dailyMinutes: List<Int>, // 7 entries Mon..Sun
+    val streakDays: Int,
+    val topTag: String,
+    val trendPercent: Int // positive = improved, negative = dipped
+)
 
 enum class FocusTheme(
     val label: String,
@@ -147,6 +155,8 @@ data class ReClaimState(
     val strictSplitScreen: Boolean = false,
     val strictFloatingWindow: Boolean = false,
     val groups: List<FocusGroup> = emptyList(),
+    val dailyHistory: Map<String, Int> = emptyMap(), // "YYYY-MM-DD" -> minutes
+    val friendReports: List<FriendWeeklyReport> = emptyList(),
     val usageSummary: UsageSummary = UsageSummary(false, 0, 0, 0),
     val permissions: PermissionStatus = PermissionStatus(),
     val activeSession: ActiveSession? = null

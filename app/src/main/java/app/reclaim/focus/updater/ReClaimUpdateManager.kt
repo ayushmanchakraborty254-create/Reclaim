@@ -46,7 +46,7 @@ object ReClaimUpdateManager {
                 val notes = o.optString("releaseNotes", "Bug fixes and improvements.")
                 val apkUrl = o.optString(
                     "apkUrl",
-                    "https://github.com/$GITHUB_REPO/releases/latest/download/ReClaim.apk"
+                    "https://raw.githubusercontent.com/$GITHUB_REPO/main/releases/ReClaim.apk"
                 )
                 return@runCatching ReClaimUpdateInfo(
                     versionName = latestName,

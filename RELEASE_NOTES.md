@@ -1,19 +1,18 @@
-# ReClaim v0.7.0 — Release Notes
+# ReClaim v0.8.0 — Release Notes
 
 **100% Free · Zero Paywalls · Zero Ads · Offline-First**
 
-Download the latest Android APK directly from GitHub Releases:
-`https://github.com/ayushmanchakraborty254-create/Reclaim/releases/latest`
+[![Download ReClaim v0.8.0 APK](https://img.shields.io/badge/Download-ReClaim%20v0.8.0%20APK-8CE06C?style=for-the-badge&logo=android&logoColor=0B1608)](https://raw.githubusercontent.com/ayushmanchakraborty254-create/Reclaim/main/releases/ReClaim.apk)
 
-## What's New in v0.7.0
-- **Real Looping Stereo Ambient Audio (`res/raw/` + `MediaPlayer`):** 6 bundled warm stereo loops — *Lofi Beats*, *Cafe Jazz*, *Deep Focus Ambience*, *Rain Focus Ambience*, *Ocean Waves*, and *Cozy Fireplace* — crossfaded seamlessly for zero-click looping & ultra-low battery use.
-- **Regain-Style Grouped `Focus Music` Picker:** Curated music radio list on top + horizontal *Focus Soundscapes & Noise* carousel (*White/Brown/Pink Noise, Gamma 40Hz, Alpha 10Hz, Theta 6Hz, Ocean Waves, Cozy Fireplace*) — **all 100% FREE!**
-- **Editable Blocked Websites Editor:** Add/remove custom blocked domains directly inside **Blocks** (`Focus` parity now **100.0%**!).
-- **Schedule → `Progress` Dialog & JSON Backup Export:** Live focus snapshot (today's minutes, goal, streak, active schedules, blocked apps/domains) + one-tap Android share-sheet JSON backup!
-
-## Included From Earlier Builds
-- Custom OLED lime & gold hourglass adaptive app icon
-- In-app GitHub Updater (`version.json` + Releases API)
-- 7 photorealistic focus wallpapers (*Aurora, Midnight Forest, Deep Ocean, Rainy Window, Cosmic Nebula, Warm Ember, OLED Minimal*)
-- Redesigned YouTube Study Mode (*For School/College* + *Focus Mode*)
-- Live `AccessibilityService` + `BlockerOverlayActivity` + `DeviceAdminReceiver` + `NotificationListenerService` (off by default) + `AlarmManager` schedules + native TimePicker & weekday chips + Home Screen Widget.
+## What's New in v0.8.0
+- **Replaced fake Groups with REAL `Compare` Tab (Weekly Focus Reports):**
+  - Persistent 7-day focus history (`Mon–Sun`) with crisp Canvas bar chart & dashed daily goal line
+  - Automatic **improvement / depreciation trend badge** (`↑ +X% vs last week` / `↓ −X% vs last week`)
+  - **Share My Report** exports a compact `RECLAIM_REPORT` code via Android share sheet
+  - **+ Compare** imports friends' codes for side-by-side comparison (*You vs Friend*: total hours, streak, top tag, ahead/behind summary)
+- **Complete Focus Music Overhaul (ZERO harsh "falling sand" noise!):**
+  - Removed all harsh white-noise synthesis tracks
+  - Generated **8 lush, reverberant, stereo musical loops** in `res/raw/` (*Lofi Beats, Deep Focus Ambience, Cafe Jazz, Midnight Piano, Zen Singing Bowls, Ambient Synth Pad, Calm Guitar, Warm Low Drone*) + pure sine *Gamma 40Hz / Alpha 10Hz / Theta 6Hz* binaural beats
+- **GitHub `README.md` + Direct APK Updater:**
+  - Added full `README.md` with one-click APK download badge
+  - Verified `ReClaimUpdateManager` with direct `raw.githubusercontent.com/ayushmanchakraborty254-create/Reclaim/main/releases/ReClaim.apk` download so updates work immediately even before a manual Release tag!

@@ -575,13 +575,13 @@ fun ActiveTimerScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text("Focus Music", color = ReClaimColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    // Section 1: Curated Music (Regain S15 exact grouping)
+                    // Section 1: Curated Musical Tracks (zero harsh noise!)
                     val curated = listOf(
                         AmbientSound.OFF,
                         AmbientSound.LOFI_BEATS,
                         AmbientSound.DEEP_FOCUS,
-                        AmbientSound.RAIN,
-                        AmbientSound.CAFE_JAZZ
+                        AmbientSound.CAFE_JAZZ,
+                        AmbientSound.MIDNIGHT_PIANO
                     )
                     curated.forEach { sound ->
                         Row(
@@ -606,18 +606,17 @@ fun ActiveTimerScreen(
                         }
                     }
 
-                    // Section 2: Noise & Binaural Carousel (Regain S15/S16 exact grouping — ALL FREE!)
+                    // Section 2: Harmonics & Pure Binaural Carousel (ALL FREE!)
                     Spacer(Modifier.height(4.dp))
-                    Text("Focus Soundscapes & Noise · FREE", color = ReClaimColors.ProBg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Ambient Harmonics & Binaural · FREE", color = ReClaimColors.ProBg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     val soundscapes = listOf(
-                        AmbientSound.WHITE_NOISE,
-                        AmbientSound.BROWN_NOISE,
-                        AmbientSound.PINK_NOISE,
+                        AmbientSound.ZEN_BOWLS,
+                        AmbientSound.AMBIENT_PAD,
+                        AmbientSound.CALM_GUITAR,
+                        AmbientSound.SOFT_BREEZE,
                         AmbientSound.BINAURAL_GAMMA,
                         AmbientSound.BINAURAL_ALPHA,
-                        AmbientSound.BINAURAL_THETA,
-                        AmbientSound.OCEAN_WAVES,
-                        AmbientSound.FIREPLACE
+                        AmbientSound.BINAURAL_THETA
                     )
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(soundscapes) { sound ->

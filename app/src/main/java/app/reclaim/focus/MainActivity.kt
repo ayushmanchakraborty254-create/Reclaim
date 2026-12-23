@@ -56,6 +56,7 @@ import app.reclaim.focus.ui.components.SplitFloatingNavBar
 import app.reclaim.focus.ui.components.formatSeconds
 import app.reclaim.focus.ui.screens.ActiveTimerScreen
 import app.reclaim.focus.ui.screens.BlocksScreen
+import app.reclaim.focus.ui.screens.CompareReportsScreen
 import app.reclaim.focus.ui.screens.FocusHomeScreen
 import app.reclaim.focus.ui.screens.GoalSetupScreen
 import app.reclaim.focus.ui.screens.GroupsScreen
@@ -374,15 +375,13 @@ private fun ReClaimApp(
                         context.startActivity(Intent.createChooser(shareIntent, "Export ReClaim Backup"))
                     }
                 )
-                NavTab.GROUPS -> GroupsScreen(
+                NavTab.GROUPS -> CompareReportsScreen(
                     state = state,
-                    onCreateGroup = { name ->
-                        val grp = FocusGroup(UUID.randomUUID().toString(), name, "1 member", true, isMine = true)
-                        onUpdateState(state.copy(groups = listOf(grp) + state.groups))
+                    onAddFriendReport = { report ->
+                        onUpdateState(state.copy(friendReports = listOf(report) + state.friendReports))
                     },
-                    onToggleJoinGroup = { id ->
-                        val next = state.groups.map { if (it.id == id) it.copy(isJoined = !it.isJoined) else it }
-                        onUpdateState(state.copy(groups = next))
+                    onRemoveFriendReport = { id ->
+                        onUpdateState(state.copy(friendReports = state.friendReports.filterNot { it.id == id }))
                     }
                 )
                 NavTab.BLOCKS -> BlocksScreen(

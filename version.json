@@ -1,6 +1,6 @@
 {
-  "versionName": "0.7.0",
-  "versionCode": 7,
-  "releaseNotes": "ReClaim v0.7.0: 6 bundled looping stereo ambient audio tracks (Lofi Beats, Cafe Jazz, Deep Focus, Rain, Ocean Waves, Cozy Fireplace) via MediaPlayer + Regain-style grouped Focus Music picker with free Noise & Binaural carousel, editable Blocked Domains UI (Focus parity 100%), Schedule Progress dialog with one-tap JSON backup export.",
-  "apkUrl": "https://github.com/ayushmanchakraborty254-create/Reclaim/releases/latest/download/ReClaim.apk"
+  "versionName": "0.8.0",
+  "versionCode": 8,
+  "releaseNotes": "ReClaim v0.8.0: Replaced placeholder Groups with REAL Weekly Focus Report & Friend Comparison (7-day bar chart + improvement/depreciation % trend + shareable RECLAIM_REPORT codes). Replaced all noisy audio tracks with 8 lush, reverberant, zero-noise stereo musical tracks + pure sine Binaural beats. Added README.md & fixed in-app updater direct APK download.",
+  "apkUrl": "https://raw.githubusercontent.com/ayushmanchakraborty254-create/Reclaim/main/releases/ReClaim.apk"
 }
