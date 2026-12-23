@@ -498,7 +498,7 @@ fun BlocksScreen(
                     )
                     if (state.permissions.accessibility) {
                         PillButton(
-                            text = "Banking-Safe Pause",
+                            text = "Accessibility Pause",
                             isPrimary = false,
                             height = 38.dp,
                             onClick = { onToggleFlag("banking_safe_pause", true) },

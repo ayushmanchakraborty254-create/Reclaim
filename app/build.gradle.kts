@@ -11,8 +11,8 @@ android {
         applicationId = "app.reclaim.focus"
         minSdk = 26
         targetSdk = 35
-        versionCode = 17
-        versionName = "1.2.0"
+        versionCode = 18
+        versionName = "1.2.1"
     }
 
     buildTypes {

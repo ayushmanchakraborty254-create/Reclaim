@@ -1,6 +1,6 @@
 {
-  "versionName": "1.2.0",
-  "versionCode": 17,
-  "releaseNotes": "ReClaim v1.2.0: Banking-Safe security overhaul + bulletproof YouTube Shorts scroll blocker fix! Added OS-level android:packageNames filter excluding banking/UPI/ticket apps completely, 1-tap Banking-Safe Pause button (disableSelf) inside Blocks, and fixed YouTube Focus Mode to block scrolling to the next Short using real TYPE_VIEW_SCROLLED on reel_recycler + real @handle/caption fingerprinting.",
+  "versionName": "1.2.1",
+  "versionCode": 18,
+  "releaseNotes": "ReClaim v1.2.1: Renamed pause button to Accessibility Pause. Includes OS-level banking/ticket package isolation and the fixed YouTube Shorts Focus Mode scroll blocker (reel_recycler + real @handle/caption fingerprinting).",
   "apkUrl": "https://raw.githubusercontent.com/ayushmanchakraborty254-create/Reclaim/main/releases/ReClaim.apk"
 }
