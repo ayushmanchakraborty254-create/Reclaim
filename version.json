@@ -1,6 +1,6 @@
 {
-  "versionName": "1.1.2",
-  "versionCode": 14,
-  "releaseNotes": "ReClaim v1.1.2: Real Google profile photo now also renders on the top-left Focus Home avatar circle (in addition to the Your Account bottom sheet).",
+  "versionName": "1.1.3",
+  "versionCode": 15,
+  "releaseNotes": "ReClaim v1.1.3: Placed YouTube Study Mode (Off / For School/College / Focus Mode) directly inside the Blocks tab so it's easy to find and works 24/7 — synced live with Ultra Focus Settings during active timers.",
   "apkUrl": "https://raw.githubusercontent.com/ayushmanchakraborty254-create/Reclaim/main/releases/ReClaim.apk"
 }

@@ -609,6 +609,14 @@ private fun ReClaimApp(
                     onRemoveBlockedDomain = { domain ->
                         onUpdateState(state.copy(blockedDomains = state.blockedDomains - domain))
                     },
+                    onSelectYouTubeStudyOption = { opt ->
+                        onUpdateState(
+                            state.copy(
+                                youtubeStudyOption = opt,
+                                ultraYtStudyMode = opt != YouTubeStudyOption.OFF
+                            )
+                        )
+                    },
                     onOpenAccessibilitySettings = onOpenAccessibilitySettings,
                     onOpenUsageSettings = onOpenUsageSettings,
                     onRequestDeviceAdmin = onRequestDeviceAdmin

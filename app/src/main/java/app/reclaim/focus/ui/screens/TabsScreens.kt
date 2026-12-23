@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.reclaim.focus.data.FocusSchedule
 import app.reclaim.focus.data.ReClaimState
+import app.reclaim.focus.data.YouTubeStudyOption
 import app.reclaim.focus.theme.ReClaimColors
 import app.reclaim.focus.theme.ReClaimRadius
 import app.reclaim.focus.ui.components.DashedCard
@@ -448,6 +449,7 @@ fun BlocksScreen(
     onToggleFlag: (String, Boolean) -> Unit,
     onAddBlockedDomain: (String) -> Unit = {},
     onRemoveBlockedDomain: (String) -> Unit = {},
+    onSelectYouTubeStudyOption: (YouTubeStudyOption) -> Unit = {},
     onOpenAccessibilitySettings: () -> Unit = {},
     onOpenUsageSettings: () -> Unit = {},
     onRequestDeviceAdmin: () -> Unit = {},
@@ -505,6 +507,47 @@ fun BlocksScreen(
         item {
             BlockSwitchRow("YouTube Shorts", "Pause vertical Shorts feed via Accessibility", state.blockShorts) {
                 onToggleFlag("block_shorts", it)
+            }
+        }
+        item {
+            SectionCard {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("YouTube Study Mode", color = ReClaimColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    YouTubeStudyOption.entries.forEach { opt ->
+                        val selected = state.youtubeStudyOption == opt
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(ReClaimRadius.Sm))
+                                .background(if (selected) ReClaimColors.AccentMuted else ReClaimColors.SurfaceElevated)
+                                .clickable { onSelectYouTubeStudyOption(opt) }
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = opt.label,
+                                    color = if (selected) ReClaimColors.Accent else ReClaimColors.Text,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = if (selected) "Selected" else "",
+                                    color = ReClaimColors.Accent,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            if (selected && opt != YouTubeStudyOption.OFF) {
+                                Spacer(Modifier.height(2.dp))
+                                Text(opt.description, color = ReClaimColors.TextMuted, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
             }
         }
         item {
