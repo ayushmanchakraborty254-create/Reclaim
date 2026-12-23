@@ -1,7 +1,7 @@
 feature,area,priority,original,clone,notes
 Onboarding radar intro screen,Onboarding,must,yes,yes,S01_home; animated scan visual + Get Started CTA + new hourglass icon
 POST_NOTIFICATIONS permission flow,Onboarding,must,yes,yes,First-run runtime RequestPermission launcher on Android 13+
-Google Sign-In authentication sheet,Auth,should,yes,no,Deferred per user request (next major step)
+Google Sign-In authentication sheet,Auth,should,yes,yes,Native Android Credential Manager + Supabase ID-token auth (In production)
 Usage Stats permission gate & rationale,Permissions,must,yes,yes,Live Enable pill in Blocks + Usage card opens Settings
 Daily focus goal stepper (hours),Onboarding,must,yes,yes,S05; 1h-12h stepper default 3h persisted
 Focus Home circular progress ring,Focus,must,yes,yes,S07; live filled ring + knob + goal label
