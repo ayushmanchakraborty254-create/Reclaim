@@ -1,0 +1,61 @@
+/* ReClaim Design Tokens (generated from replica/design/tokens.json) */
+:root {
+  /* Backgrounds & Surfaces */
+  --rc-bg: #060806;
+  --rc-bg-ambient-top: #121C11;
+  --rc-surface: #121512;
+  --rc-surface-elevated: #1A1E1A;
+  --rc-surface-pill: #0E110E;
+
+  /* Borders */
+  --rc-border: #262B26;
+  --rc-border-dashed: #303630;
+  --rc-border-input: #596359;
+
+  /* Typography */
+  --rc-text: #F5F7F5;
+  --rc-text-muted: #A6B0A6;
+  --rc-font-sans: "Inter", system-ui, -apple-system, sans-serif;
+
+  /* Actions & Accents (swap in copycat-brand) */
+  --rc-cta-bg: #FFFFFF;
+  --rc-cta-text: #0B0E0B;
+  --rc-accent: #8CE06C;
+  --rc-accent-muted: #23361D;
+  --rc-on-accent: #0B1608;
+
+  /* Badges & Usage */
+  --rc-pro-bg: #F2C94C;
+  --rc-pro-text: #171306;
+  --rc-promo-surface: #2E250B;
+  --rc-promo-text: #F7E7B4;
+  --rc-usage-productive: #8CE06C;
+  --rc-usage-distracting: #F2994A;
+  --rc-usage-track: #2A2F2A;
+
+  /* Semantic */
+  --rc-danger: #FF6B6B;
+  --rc-success: #8CE06C;
+  --rc-warning: #F2C94C;
+
+  /* Spacing (4px base) */
+  --rc-space-1: 4px;
+  --rc-space-2: 8px;
+  --rc-space-3: 12px;
+  --rc-space-4: 16px;
+  --rc-space-5: 20px;
+  --rc-space-6: 24px;
+  --rc-space-8: 32px;
+  --rc-space-10: 40px;
+
+  /* Radii */
+  --rc-radius-sm: 10px;
+  --rc-radius-md: 16px;
+  --rc-radius-lg: 24px;
+  --rc-radius-pill: 9999px;
+
+  /* Motion */
+  --rc-motion-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
+  --rc-motion-standard: 250ms cubic-bezier(0.2, 0, 0, 1);
+  --rc-motion-spring: 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}

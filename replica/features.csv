@@ -1,0 +1,40 @@
+feature,area,priority,original,clone,notes
+Onboarding radar intro screen,Onboarding,must,yes,yes,S01_home; animated scan visual + Get Started CTA + new hourglass icon
+POST_NOTIFICATIONS permission flow,Onboarding,must,yes,yes,First-run runtime RequestPermission launcher on Android 13+
+Google Sign-In authentication sheet,Auth,should,yes,no,Deferred per user request (next major step)
+Usage Stats permission gate & rationale,Permissions,must,yes,yes,Live Enable pill in Blocks + Usage card opens Settings
+Daily focus goal stepper (hours),Onboarding,must,yes,yes,S05; 1h-12h stepper default 3h persisted
+Focus Home circular progress ring,Focus,must,yes,yes,S07; live filled ring + knob + goal label
+Screen Time summary card & segmented bar,Focus,must,yes,yes,S07; real UsageStatsManager daily split
+Upcoming schedule preview card,Focus,should,yes,yes,S07; live synced from Schedule tab
+Start Focus Timer floating CTA bar,Focus,must,yes,yes,S07; exact white pill + lime play button
+App selector modal with search & chips,Focus,must,yes,yes,S11; real PackageManager app search + removable chips
+Per-app Block/Allow radio rules,Focus,must,yes,yes,S11; persisted + enforced by ReClaimAccessibilityService
+YouTube Study Mode (study channels only),Focus,could,pro,yes,Redesigned as For School/College with academic presets (free)
+Browser Study Mode (study sites only),Focus,could,pro,partial,Browser URL-bar interception wired; editable domain whitelist UI next
+Focus Schedules list with toggle switches,Schedule,must,yes,yes,S08; real AlarmManager + BootCompletedReceiver
+Suggested schedules horizontal carousel,Schedule,should,yes,yes,S08; quick-add + button
+Create custom Focus Schedule flow,Schedule,must,yes,yes,Native Android TimePickerDialog + Mon-Sun repeat weekday chips
+Daily App Limits list & quick-add suggestions,Blocks,must,yes,yes,S09; UsageStatsManager enforcement wired in Accessibility
+YouTube Shorts blocker,Blocks,should,pro,yes,Free; Accessibility Shorts tab & player interception
+Instagram Reels blocker,Blocks,should,pro,yes,Free; Accessibility Reels feed interception
+Website blocker,Blocks,should,pro,yes,Free; Accessibility URL-bar check across Chrome/Brave/Edge/Firefox/Opera
+Strict Mode: Block app uninstall,Blocks,could,pro,yes,Free; real ReClaimDeviceAdminReceiver
+Strict Mode: Block split screen,Blocks,could,pro,yes,Free; best-effort Accessibility window height guard
+Strict Mode: Block floating window,Blocks,could,pro,yes,Free; best-effort Accessibility window width guard
+Focus Groups create & join flow,Groups,could,yes,partial,Local UI preview only; Supabase backend pending
+Suggested public study groups,Groups,could,yes,partial,Local placeholder rooms; real backend pending
+Split floating pill bottom navigation,Navigation,must,yes,yes,Focus | Schedule | Groups + detached Blocks pill
+Dynamic streak launcher icons,Engagement,could,yes,no,Waiting on user's custom mascot variants
+Home screen Glance widgets (Goal/Streak/Usage),Widgets,could,yes,partial,ReClaimFocusWidget live; Streak/Usage widget variants pending
+Pro subscription paywall & promo countdown,Monetization,could,yes,skip,Intentionally removed — ReClaim is 100% free
+Notification silencing during focus,Permissions,should,yes,yes,Real ReClaimNotificationListener; OFF by default
+Active Focus: Ultra Focus Lock menu (5 toggles),Focus,must,yes,yes,S12; Strict mode / YT Study / Uninstall / Notifications / Block Home
+Active Focus: Full-bleed Themes (Aurora etc.),Focus,should,yes,yes,7 photorealistic wallpapers (Aurora/Forest/Ocean/Rainy/Nebula/Ember/OLED)
+Active Focus: Tag selector (Untagged / Study / Coding etc.),Focus,should,yes,yes,S13; 6 tags persisted
+Active Focus: Take a break button,Focus,should,yes,yes,S13; pauses session + audio cleanly
+Active Focus: In-session Blocked Apps quick view/edit,Focus,must,yes,yes,S14; live toggles (locked in Strict mode)
+Active Focus: Ambient Music (Lofi/Rain/Cafe/Deep Focus),Focus,must,yes,yes,12 free offline procedural soundscapes (no copyrighted MP3s)
+Active Focus: Noise Generator (White/Brown/Pink/Binaural),Focus,could,pro,yes,White/Pink/Brown + Gamma 40Hz / Alpha 10Hz / Theta 6Hz
+Existing user network & community content,Groups,skip,yes,skip,Cannot clone original users/groups
+Regain branding/mascot/DPIIT badge,Brand,skip,yes,skip,Rebranded cleanly as ReClaim with custom hourglass icon

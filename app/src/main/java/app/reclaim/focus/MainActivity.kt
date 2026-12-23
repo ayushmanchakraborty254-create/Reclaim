@@ -1,0 +1,473 @@
+package app.reclaim.focus
+
+import android.Manifest
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import app.reclaim.focus.updater.ReClaimUpdateInfo
+import app.reclaim.focus.updater.ReClaimUpdateManager
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import app.reclaim.focus.audio.AmbientSoundEngine
+import app.reclaim.focus.data.ActiveSession
+import app.reclaim.focus.data.AmbientSound
+import app.reclaim.focus.data.FocusGroup
+import app.reclaim.focus.data.FocusSchedule
+import app.reclaim.focus.data.NavTab
+import app.reclaim.focus.data.ReClaimRepository
+import app.reclaim.focus.data.ReClaimState
+import app.reclaim.focus.data.YouTubeStudyOption
+import app.reclaim.focus.receiver.ReClaimDeviceAdminReceiver
+import app.reclaim.focus.receiver.ScheduleAlarmReceiver
+import app.reclaim.focus.service.FocusTimerService
+import app.reclaim.focus.widget.ReClaimFocusWidget
+import app.reclaim.focus.theme.ReClaimColors
+import app.reclaim.focus.theme.ReClaimTheme
+import app.reclaim.focus.ui.components.SplitFloatingNavBar
+import app.reclaim.focus.ui.components.formatSeconds
+import app.reclaim.focus.ui.screens.ActiveTimerScreen
+import app.reclaim.focus.ui.screens.BlocksScreen
+import app.reclaim.focus.ui.screens.FocusHomeScreen
+import app.reclaim.focus.ui.screens.GoalSetupScreen
+import app.reclaim.focus.ui.screens.GroupsScreen
+import app.reclaim.focus.ui.screens.IntroScreen
+import app.reclaim.focus.ui.screens.ScheduleScreen
+import app.reclaim.focus.ui.screens.SelectAppsTimerSheet
+import kotlinx.coroutines.delay
+import java.util.UUID
+
+class MainActivity : ComponentActivity() {
+
+    private lateinit var repo: ReClaimRepository
+    private val soundEngine = AmbientSoundEngine()
+    private val stateHolder = mutableStateOf(ReClaimState())
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        repo = ReClaimRepository(this)
+        stateHolder.value = repo.loadState()
+
+        setContent {
+            ReClaimTheme {
+                val installedApps = remember { repo.loadInstalledApps() }
+                ReClaimApp(
+                    state = stateHolder.value,
+                    installedApps = installedApps,
+                    onUpdateState = { next ->
+                        stateHolder.value = next
+                        repo.saveState(next)
+                        next.schedules.filter { it.isEnabled }.forEach { sched ->
+                            ScheduleAlarmReceiver.scheduleDaily(this, sched.id, sched.name, sched.startTime, true)
+                            ScheduleAlarmReceiver.scheduleDaily(this, sched.id, sched.name, sched.endTime, false)
+                        }
+                        runCatching { ReClaimFocusWidget.refreshAll(this) }
+                    },
+                    onOpenUsageSettings = {
+                        runCatching { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+                    },
+                    onOpenAccessibilitySettings = {
+                        runCatching { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                    },
+                    onRequestDeviceAdmin = {
+                        runCatching {
+                            val admin = ComponentName(this, ReClaimDeviceAdminReceiver::class.java)
+                            val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
+                                putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)
+                                putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Prevents uninstalling ReClaim while Uninstall Protection is active.")
+                            }
+                            startActivity(intent)
+                        }
+                    },
+                    onPlaySound = { sound ->
+                        soundEngine.play(sound)
+                    },
+                    onStopSound = {
+                        soundEngine.stop()
+                    },
+                    onStartForegroundService = { label ->
+                        runCatching { FocusTimerService.start(this, label) }
+                    },
+                    onUpdateForegroundService = { label ->
+                        runCatching { FocusTimerService.update(this, label) }
+                    },
+                    onStopForegroundService = {
+                        runCatching { FocusTimerService.stop(this) }
+                    }
+                )
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::repo.isInitialized) {
+            stateHolder.value = stateHolder.value.copy(
+                usageSummary = repo.queryTodayUsage(),
+                permissions = repo.getPermissionStatus(),
+                strictUninstall = repo.isDeviceAdminEnabled(),
+                ultraUninstallProtection = repo.isDeviceAdminEnabled()
+            )
+        }
+    }
+
+    override fun onDestroy() {
+        soundEngine.stop()
+        super.onDestroy()
+    }
+}
+
+private enum class OnboardingStep { INTRO, GOAL }
+
+@Composable
+private fun ReClaimApp(
+    state: ReClaimState,
+    installedApps: List<app.reclaim.focus.data.InstalledAppInfo>,
+    onUpdateState: (ReClaimState) -> Unit,
+    onOpenUsageSettings: () -> Unit,
+    onOpenAccessibilitySettings: () -> Unit,
+    onRequestDeviceAdmin: () -> Unit,
+    onPlaySound: (AmbientSound) -> Unit,
+    onStopSound: () -> Unit,
+    onStartForegroundService: (String) -> Unit,
+    onUpdateForegroundService: (String) -> Unit,
+    onStopForegroundService: () -> Unit
+) {
+    var onboardingStep by remember { mutableStateOf(OnboardingStep.INTRO) }
+    var activeTab by remember { mutableStateOf(NavTab.FOCUS) }
+    var showTimerSheet by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var updateDialogText by remember { mutableStateOf<String?>(null) }
+    var availableUpdate by remember { mutableStateOf<ReClaimUpdateInfo?>(null) }
+    var downloadProgress by remember { mutableStateOf<Int?>(null) }
+
+    // First-run POST_NOTIFICATIONS runtime permission prompt (Android 13+)
+    val notifLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ -> }
+
+    LaunchedEffect(state.onboardingDone) {
+        if (state.onboardingDone && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
+    val latestState by rememberUpdatedState(state)
+    val latestUpdate by rememberUpdatedState(onUpdateState)
+    val activeSession = state.activeSession
+
+    LaunchedEffect(activeSession?.isPaused, activeSession != null) {
+        if (activeSession != null && !activeSession.isPaused) {
+            while (true) {
+                delay(1000L)
+                val currState = latestState
+                val curr = currState.activeSession ?: break
+                if (curr.isPaused) break
+                val nextRem = curr.remainingSeconds - 1
+                if (nextRem <= 0) {
+                    val completedMinutes = (curr.totalSeconds / 60).coerceAtLeast(1)
+                    onStopSound()
+                    onStopForegroundService()
+                    latestUpdate(
+                        currState.copy(
+                            focusedMinutesToday = currState.focusedMinutesToday + completedMinutes,
+                            activeSession = null
+                        )
+                    )
+                    break
+                } else {
+                    if (nextRem % 15 == 0) {
+                        onUpdateForegroundService("${formatSeconds(nextRem)} remaining")
+                    }
+                    latestUpdate(currState.copy(activeSession = curr.copy(remainingSeconds = nextRem)))
+                }
+            }
+        }
+    }
+
+    if (!state.onboardingDone) {
+        when (onboardingStep) {
+            OnboardingStep.INTRO -> IntroScreen(onGetStarted = { onboardingStep = OnboardingStep.GOAL })
+            OnboardingStep.GOAL -> GoalSetupScreen(
+                goalHours = state.dailyGoalHours,
+                onChangeGoal = { onUpdateState(state.copy(dailyGoalHours = it)) },
+                onSave = { onUpdateState(state.copy(onboardingDone = true)) }
+            )
+        }
+        return
+    }
+
+    if (activeSession != null) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ReClaimColors.Bg)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+        ) {
+            ActiveTimerScreen(
+                state = state,
+                session = activeSession,
+                installedApps = installedApps,
+                onTogglePause = {
+                    val nextPaused = !activeSession.isPaused
+                    if (nextPaused) onStopSound() else if (state.ambientSound != AmbientSound.OFF) onPlaySound(state.ambientSound)
+                    onUpdateState(state.copy(activeSession = activeSession.copy(isPaused = nextPaused, isOnBreak = false)))
+                },
+                onTakeBreak = {
+                    val nextBreak = !activeSession.isOnBreak
+                    if (nextBreak) onStopSound() else if (state.ambientSound != AmbientSound.OFF) onPlaySound(state.ambientSound)
+                    onUpdateState(state.copy(activeSession = activeSession.copy(isPaused = nextBreak, isOnBreak = nextBreak)))
+                },
+                onStopSession = {
+                    val elapsedMinutes = ((activeSession.totalSeconds - activeSession.remainingSeconds) / 60).coerceAtLeast(0)
+                    onStopSound()
+                    onStopForegroundService()
+                    onUpdateState(
+                        state.copy(
+                            focusedMinutesToday = state.focusedMinutesToday + elapsedMinutes,
+                            activeSession = null
+                        )
+                    )
+                },
+                onSelectMusic = { sound ->
+                    onUpdateState(state.copy(ambientSound = sound))
+                    if (!activeSession.isPaused) onPlaySound(sound)
+                },
+                onSelectTheme = { theme ->
+                    onUpdateState(state.copy(focusTheme = theme))
+                },
+                onSelectTag = { tag ->
+                    onUpdateState(state.copy(focusTag = tag))
+                },
+                onTogglePackage = { pkg ->
+                    val next = if (pkg in state.selectedPackages) state.selectedPackages - pkg else state.selectedPackages + pkg
+                    onUpdateState(state.copy(selectedPackages = next))
+                },
+                onToggleUltraSetting = { key, value ->
+                    when (key) {
+                        "ultra_strict_mode" -> onUpdateState(state.copy(ultraStrictMode = value))
+                        "ultra_yt_study_mode" -> onUpdateState(state.copy(ultraYtStudyMode = value))
+                        "ultra_uninstall_protection" -> if (value) onRequestDeviceAdmin()
+                        "ultra_block_notifications" -> onUpdateState(state.copy(ultraBlockNotifications = value))
+                        "ultra_block_home" -> onUpdateState(state.copy(ultraBlockHome = value))
+                    }
+                },
+                onSelectYouTubeStudyOption = { opt ->
+                    onUpdateState(
+                        state.copy(
+                            youtubeStudyOption = opt,
+                            ultraYtStudyMode = opt != YouTubeStudyOption.OFF
+                        )
+                    )
+                }
+            )
+        }
+        return
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ReClaimColors.Bg)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+    ) {
+        Box(modifier = Modifier.weight(1f)) {
+            when (activeTab) {
+                NavTab.FOCUS -> FocusHomeScreen(
+                    state = state,
+                    onOpenTimerSheet = { showTimerSheet = true },
+                    onOpenUsageSettings = onOpenUsageSettings,
+                    onOpenSchedules = { activeTab = NavTab.SCHEDULE },
+                    onCheckUpdates = {
+                        updateDialogText = "Checking GitHub for updates..."
+                        availableUpdate = null
+                        downloadProgress = null
+                        scope.launch {
+                            val res = ReClaimUpdateManager.checkForUpdates(context)
+                            res.onSuccess { info ->
+                                if (info.isNewer) {
+                                    availableUpdate = info
+                                    updateDialogText = "Version ${info.versionName} is available!\n\n${info.releaseNotes}"
+                                } else {
+                                    updateDialogText = "You are on the latest version (${info.versionName})!"
+                                }
+                            }.onFailure { err ->
+                                updateDialogText = "Could not check updates: ${err.message ?: "No release published yet."}"
+                            }
+                        }
+                    }
+                )
+                NavTab.SCHEDULE -> ScheduleScreen(
+                    state = state,
+                    onToggleSchedule = { id, enabled ->
+                        val next = state.schedules.map { if (it.id == id) it.copy(isEnabled = enabled) else it }
+                        onUpdateState(state.copy(schedules = next))
+                    },
+                    onAddSuggested = { sug ->
+                        onUpdateState(
+                            state.copy(
+                                schedules = state.schedules + sug.copy(id = UUID.randomUUID().toString(), isEnabled = true),
+                                suggestedSchedules = state.suggestedSchedules.filterNot { it.id == sug.id }
+                            )
+                        )
+                    },
+                    onCreateSchedule = { name, start, end, daysLabel ->
+                        val created = FocusSchedule(UUID.randomUUID().toString(), name, "🎯", start, end, daysLabel, true)
+                        onUpdateState(state.copy(schedules = state.schedules + created))
+                    }
+                )
+                NavTab.GROUPS -> GroupsScreen(
+                    state = state,
+                    onCreateGroup = { name ->
+                        val grp = FocusGroup(UUID.randomUUID().toString(), name, "1 member", true, isMine = true)
+                        onUpdateState(state.copy(groups = listOf(grp) + state.groups))
+                    },
+                    onToggleJoinGroup = { id ->
+                        val next = state.groups.map { if (it.id == id) it.copy(isJoined = !it.isJoined) else it }
+                        onUpdateState(state.copy(groups = next))
+                    }
+                )
+                NavTab.BLOCKS -> BlocksScreen(
+                    state = state,
+                    onToggleAppLimit = { pkg ->
+                        val next = state.appLimits.map { if (it.packageName == pkg) it.copy(isAdded = !it.isAdded) else it }
+                        onUpdateState(state.copy(appLimits = next))
+                    },
+                    onToggleFlag = { key, value ->
+                        when (key) {
+                            "block_shorts" -> {
+                                onUpdateState(state.copy(blockShorts = value))
+                                if (value && !state.permissions.accessibility) onOpenAccessibilitySettings()
+                            }
+                            "block_reels" -> {
+                                onUpdateState(state.copy(blockReels = value))
+                                if (value && !state.permissions.accessibility) onOpenAccessibilitySettings()
+                            }
+                            "block_websites" -> onUpdateState(state.copy(blockWebsites = value))
+                            "strict_uninstall" -> if (value) onRequestDeviceAdmin()
+                            "strict_split_screen" -> onUpdateState(state.copy(strictSplitScreen = value))
+                            "strict_floating_window" -> onUpdateState(state.copy(strictFloatingWindow = value))
+                        }
+                    },
+                    onOpenAccessibilitySettings = onOpenAccessibilitySettings,
+                    onOpenUsageSettings = onOpenUsageSettings,
+                    onRequestDeviceAdmin = onRequestDeviceAdmin
+                )
+            }
+        }
+
+        SplitFloatingNavBar(activeTab = activeTab, onSelect = { activeTab = it })
+    }
+
+    if (showTimerSheet) {
+        SelectAppsTimerSheet(
+            installedApps = installedApps,
+            selectedPackages = state.selectedPackages,
+            youtubeMode = state.youtubeMode,
+            browserMode = state.browserMode,
+            onTogglePackage = { pkg ->
+                val next = if (pkg in state.selectedPackages) state.selectedPackages - pkg else state.selectedPackages + pkg
+                onUpdateState(state.copy(selectedPackages = next))
+            },
+            onYoutubeModeChange = { onUpdateState(state.copy(youtubeMode = it)) },
+            onBrowserModeChange = { onUpdateState(state.copy(browserMode = it)) },
+            onStartSession = { durationMinutes ->
+                showTimerSheet = false
+                val totalSec = durationMinutes * 60
+                onStartForegroundService("${formatSeconds(totalSec)} remaining")
+                if (state.ambientSound != AmbientSound.OFF) onPlaySound(state.ambientSound)
+                onUpdateState(
+                    state.copy(
+                        activeSession = ActiveSession(
+                            totalSeconds = totalSec,
+                            remainingSeconds = totalSec,
+                            blockedCount = state.selectedPackages.size,
+                            isPaused = false
+                        )
+                    )
+                )
+            },
+            onDismiss = { showTimerSheet = false }
+        )
+    }
+
+    if (updateDialogText != null) {
+        AlertDialog(
+            onDismissRequest = { if (downloadProgress == null) updateDialogText = null },
+            containerColor = ReClaimColors.SurfaceElevated,
+            title = { Text("ReClaim Updater", color = ReClaimColors.Text) },
+            text = {
+                Column {
+                    Text(updateDialogText.orEmpty(), color = ReClaimColors.TextMuted)
+                    val pct = downloadProgress
+                    if (pct != null) {
+                        LinearProgressIndicator(progress = { pct / 100f })
+                        Text("Downloading: $pct%", color = ReClaimColors.Accent)
+                    }
+                }
+            },
+            confirmButton = {
+                val info = availableUpdate
+                if (info != null && downloadProgress == null) {
+                    TextButton(onClick = {
+                        downloadProgress = 0
+                        scope.launch {
+                            val res = ReClaimUpdateManager.downloadAndInstall(context, info.apkDownloadUrl) { p ->
+                                downloadProgress = p
+                            }
+                            res.onFailure {
+                                updateDialogText = "Download failed: ${it.message}"
+                            }
+                            downloadProgress = null
+                        }
+                    }) {
+                        Text("Download & Install", color = ReClaimColors.Accent)
+                    }
+                } else {
+                    TextButton(onClick = { updateDialogText = null }, enabled = downloadProgress == null) {
+                        Text("Close", color = ReClaimColors.Accent)
+                    }
+                }
+            }
+        )
+    }
+}

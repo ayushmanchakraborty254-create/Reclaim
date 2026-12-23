@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ReClaim</string>
+    <string name="accessibility_service_desc">ReClaim uses Accessibility to detect distracting apps, YouTube Shorts, and Instagram Reels so it can pause them during your focus sessions and daily limits.</string>
+</resources>
