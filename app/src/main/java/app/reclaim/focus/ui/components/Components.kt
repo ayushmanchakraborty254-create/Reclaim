@@ -79,23 +79,27 @@ import kotlin.math.sin
  * Clean placeholder slot for the custom ReClaim mascot we will design next.
  * Swap the body of this composable later with zero changes to screen layouts.
  */
+/**
+ * True floating transparent 3D sprout mascot (no circle frame, no cream box, no angry face!).
+ * Soft breathing squash-and-stretch + gentle sway + bouncy tap-to-pop!
+ */
 @Composable
 fun ReClaimMascotSlot(
     mood: MascotMood = MascotMood.IDLE,
-    sizeDp: Dp = 72.dp,
+    sizeDp: Dp = 76.dp,
     modifier: Modifier = Modifier,
     useSleepy: Boolean = false
 ) {
     val resId = when {
         useSleepy -> R.drawable.mascot_sleepy
         mood == MascotMood.IDLE -> R.drawable.mascot_hero
-        mood == MascotMood.FOCUS -> R.drawable.mascot_focus
+        mood == MascotMood.FOCUS -> R.drawable.mascot_calm
         mood == MascotMood.CHEER -> R.drawable.mascot_happy
         else -> R.drawable.mascot_calm
     }
 
     val infinite = rememberInfiniteTransition(label = "mascot_life")
-    val swayPeriod = if (mood == MascotMood.CHEER) 900 else 1900
+    val swayPeriod = if (mood == MascotMood.CHEER) 850 else 2100
     val sway by infinite.animateFloat(
         initialValue = -4.5f,
         targetValue = 4.5f,
@@ -107,12 +111,21 @@ fun ReClaimMascotSlot(
     )
     val bob by infinite.animateFloat(
         initialValue = 0f,
-        targetValue = if (useSleepy) -2f else -5f,
+        targetValue = if (useSleepy) -2f else -7f,
         animationSpec = infiniteRepeatable(
-            animation = tween(1400, easing = FastOutSlowInEasing),
+            animation = tween(1450, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "bob"
+    )
+    val breathe by infinite.animateFloat(
+        initialValue = 0.97f,
+        targetValue = 1.03f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "breathe"
     )
 
     var popped by remember { mutableStateOf(false) }
@@ -123,7 +136,7 @@ fun ReClaimMascotSlot(
         }
     }
     val popScale by animateFloatAsState(
-        targetValue = if (popped) 1.18f else 1.0f,
+        targetValue = if (popped) 1.20f else 1.0f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
         label = "pop"
     )
@@ -134,20 +147,68 @@ fun ReClaimMascotSlot(
             .graphicsLayer {
                 translationY = bob
                 rotationZ = sway
-                scaleX = popScale
-                scaleY = popScale
+                scaleX = popScale * breathe
+                scaleY = popScale * (2f - breathe) * 0.99f + 0.01f
             }
-            .clip(CircleShape)
-            .background(Color(0xFFFAF5F0))
-            .border(2.dp, ReClaimColors.Accent.copy(alpha = 0.8f), CircleShape)
             .clickable { popped = true },
         contentAlignment = Alignment.Center
     ) {
         Image(
             painter = painterResource(id = resId),
             contentDescription = "ReClaim sprout mascot (${mood.name.lowercase()})",
-            contentScale = ContentScale.Crop,
+            contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxSize()
+        )
+    }
+}
+
+/**
+ * Official-style multi-color Google "G" pill button (clean vector, zero external images).
+ */
+@Composable
+fun GoogleSignInButton(
+    text: String = "Continue with Google",
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .clip(RoundedCornerShape(ReClaimRadius.Pill))
+            .background(Color.White)
+            .border(1.dp, Color(0xFFDADCE0), RoundedCornerShape(ReClaimRadius.Pill))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Canvas(modifier = Modifier.size(22.dp)) {
+            val stroke = size.width * 0.21f
+            val inset = stroke / 2f
+            val arcSize = Size(size.width - stroke, size.height - stroke)
+            val topLeft = Offset(inset, inset)
+            // Red top arc
+            drawArc(Color(0xFFEA4335), startAngle = -140f, sweepAngle = 95f, useCenter = false, topLeft = topLeft, size = arcSize, style = Stroke(stroke))
+            // Yellow left arc
+            drawArc(Color(0xFFFBBC05), startAngle = 140f, sweepAngle = 82f, useCenter = false, topLeft = topLeft, size = arcSize, style = Stroke(stroke))
+            // Green bottom arc
+            drawArc(Color(0xFF34A853), startAngle = 45f, sweepAngle = 95f, useCenter = false, topLeft = topLeft, size = arcSize, style = Stroke(stroke))
+            // Blue right arc
+            drawArc(Color(0xFF4285F4), startAngle = -45f, sweepAngle = 92f, useCenter = false, topLeft = topLeft, size = arcSize, style = Stroke(stroke))
+            // Blue horizontal crossbar
+            drawRect(
+                color = Color(0xFF4285F4),
+                topLeft = Offset(size.width * 0.5f, size.height * 0.41f),
+                size = Size(size.width * 0.48f, size.height * 0.19f)
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = text,
+            color = Color(0xFF1F1F1F),
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold
         )
     }
 }
@@ -173,7 +234,7 @@ fun MascotBuddyBanner(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ReClaimMascotSlot(mood = mood, sizeDp = 54.dp, useSleepy = useSleepy)
+        ReClaimMascotSlot(mood = mood, sizeDp = 64.dp, useSleepy = useSleepy)
         Box(
             modifier = Modifier
                 .weight(1f)

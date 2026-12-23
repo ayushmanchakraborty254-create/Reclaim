@@ -25,7 +25,7 @@ Strict Mode: Block floating window,Blocks,could,pro,yes,Free; best-effort Access
 Focus Groups create & join flow,Groups,could,yes,partial,Local UI preview only; Supabase backend pending
 Suggested public study groups,Groups,could,yes,partial,Local placeholder rooms; real backend pending
 Split floating pill bottom navigation,Navigation,must,yes,yes,Focus | Schedule | Groups + detached Blocks pill
-Dynamic streak launcher icons,Engagement,could,yes,no,Waiting on user's custom mascot variants
+Dynamic streak launcher icons,Engagement,could,yes,yes,StreakIconDefault/Happy/Sleepy activity-aliases + in-app switcher
 Home screen Glance widgets (Goal/Streak/Usage),Widgets,could,yes,partial,ReClaimFocusWidget live; Streak/Usage widget variants pending
 Pro subscription paywall & promo countdown,Monetization,could,yes,skip,Intentionally removed — ReClaim is 100% free
 Notification silencing during focus,Permissions,should,yes,yes,Real ReClaimNotificationListener; OFF by default
