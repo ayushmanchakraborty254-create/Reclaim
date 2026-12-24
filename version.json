@@ -1,6 +1,6 @@
 {
-  "versionName": "1.2.3",
-  "versionCode": 20,
-  "releaseNotes": "ReClaim v1.2.3: Redesigned spacious Updater Menu with version comparison pills, scrollable release notes, automatic update popup on launch, and a red notification dot on the updater icon whenever a new update is available.",
+  "versionName": "1.2.4",
+  "versionCode": 21,
+  "releaseNotes": "ReClaim v1.2.4: First signed Release APK! Also fixed the Block app uninstall toggle so turning it OFF cleanly deactivates Device Admin instead of getting stuck.",
   "apkUrl": "https://raw.githubusercontent.com/ayushmanchakraborty254-create/Reclaim/main/releases/ReClaim.apk"
 }

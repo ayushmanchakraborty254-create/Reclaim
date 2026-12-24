@@ -156,6 +156,17 @@ class MainActivity : ComponentActivity() {
                             startActivity(intent)
                         }
                     },
+                    onDisableDeviceAdmin = {
+                        runCatching {
+                            val dpm = getSystemService(DevicePolicyManager::class.java)
+                            val admin = ComponentName(this, ReClaimDeviceAdminReceiver::class.java)
+                            if (dpm != null && dpm.isAdminActive(admin)) {
+                                dpm.removeActiveAdmin(admin)
+                            }
+                            val refreshed = repo.loadState()
+                            stateHolder.value = refreshed.copy(permissions = refreshed.permissions.copy(deviceAdmin = false))
+                        }
+                    },
                     onPlaySound = { sound ->
                         soundEngine.play(sound)
                     },
@@ -342,6 +353,7 @@ private fun ReClaimApp(
     onOpenUsageSettings: () -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
     onRequestDeviceAdmin: () -> Unit,
+    onDisableDeviceAdmin: () -> Unit = {},
     onPlaySound: (AmbientSound) -> Unit,
     onStopSound: () -> Unit,
     onStartForegroundService: (String) -> Unit,
@@ -508,7 +520,9 @@ private fun ReClaimApp(
                     when (key) {
                         "ultra_strict_mode" -> onUpdateState(state.copy(ultraStrictMode = value))
                         "ultra_yt_study_mode" -> onUpdateState(state.copy(ultraYtStudyMode = value))
-                        "ultra_uninstall_protection" -> if (value) onRequestDeviceAdmin()
+                        "ultra_uninstall_protection" -> {
+                            if (value) onRequestDeviceAdmin() else onDisableDeviceAdmin()
+                        }
                         "ultra_block_notifications" -> onUpdateState(state.copy(ultraBlockNotifications = value))
                         "ultra_block_home" -> onUpdateState(state.copy(ultraBlockHome = value))
                     }
@@ -642,7 +656,9 @@ private fun ReClaimApp(
                                 if (value && !state.permissions.accessibility) onOpenAccessibilitySettings()
                             }
                             "block_websites" -> onUpdateState(state.copy(blockWebsites = value))
-                            "strict_uninstall" -> if (value) onRequestDeviceAdmin()
+                            "strict_uninstall" -> {
+                                if (value) onRequestDeviceAdmin() else onDisableDeviceAdmin()
+                            }
                             "strict_split_screen" -> onUpdateState(state.copy(strictSplitScreen = value))
                             "strict_floating_window" -> onUpdateState(state.copy(strictFloatingWindow = value))
                             "banking_safe_pause" -> {

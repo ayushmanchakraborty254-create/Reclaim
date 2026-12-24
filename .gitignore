@@ -11,3 +11,6 @@
 replica/screens/
 replica/ui_dumps/
 replica/clone-screens/
+/keystore.properties
+*.jks
+*.keystore
