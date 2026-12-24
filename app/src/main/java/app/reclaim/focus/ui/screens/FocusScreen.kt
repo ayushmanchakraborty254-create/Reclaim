@@ -93,6 +93,7 @@ import app.reclaim.focus.ui.components.formatSeconds
 fun FocusHomeScreen(
     state: ReClaimState,
     avatarBitmap: android.graphics.Bitmap? = null,
+    hasUpdateAvailable: Boolean = false,
     onOpenTimerSheet: () -> Unit,
     onOpenUsageSettings: () -> Unit,
     onOpenSchedules: () -> Unit,
@@ -146,15 +147,39 @@ fun FocusHomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(ReClaimColors.SurfaceElevated)
-                        .border(1.dp, ReClaimColors.Border, CircleShape)
-                        .clickable(onClick = onCheckUpdates),
+                    modifier = Modifier.size(38.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.SystemUpdate, "Check for updates", tint = ReClaimColors.Accent, modifier = Modifier.size(18.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(ReClaimColors.SurfaceElevated)
+                            .border(
+                                1.dp,
+                                if (hasUpdateAvailable) Color(0xFFFF453A).copy(alpha = 0.55f) else ReClaimColors.Border,
+                                CircleShape
+                            )
+                            .clickable(onClick = onCheckUpdates),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Rounded.SystemUpdate,
+                            "Check for updates",
+                            tint = ReClaimColors.Accent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    if (hasUpdateAvailable) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .size(11.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFFF453A))
+                                .border(1.5.dp, ReClaimColors.Bg, CircleShape)
+                        )
+                    }
                 }
                 Row(
                     modifier = Modifier

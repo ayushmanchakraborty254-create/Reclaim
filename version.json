@@ -1,6 +1,6 @@
 {
-  "versionName": "1.2.2",
-  "versionCode": 19,
-  "releaseNotes": "ReClaim v1.2.2: Fixed YouTube Shorts Focus Mode so you can actually watch ONE chosen Short (no more false kicks from Shorts tab highlight, captions/timestamps, micro-scrolls, or the full Shorts toggle), while still blocking the Shorts tab click and scrolling to the next Short.",
+  "versionName": "1.2.3",
+  "versionCode": 20,
+  "releaseNotes": "ReClaim v1.2.3: Redesigned spacious Updater Menu with version comparison pills, scrollable release notes, automatic update popup on launch, and a red notification dot on the updater icon whenever a new update is available.",
   "apkUrl": "https://raw.githubusercontent.com/ayushmanchakraborty254-create/Reclaim/main/releases/ReClaim.apk"
 }

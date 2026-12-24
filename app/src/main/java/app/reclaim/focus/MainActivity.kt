@@ -54,12 +54,18 @@ import app.reclaim.focus.utils.StreakIconVariant
 import app.reclaim.focus.updater.ReClaimUpdateManager
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material3.Surface
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
@@ -348,9 +354,19 @@ private fun ReClaimApp(
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var updateDialogText by remember { mutableStateOf<String?>(null) }
+    var showUpdateDialog by remember { mutableStateOf(false) }
+    var isCheckingUpdate by remember { mutableStateOf(false) }
+    var updateErrorText by remember { mutableStateOf<String?>(null) }
     var availableUpdate by remember { mutableStateOf<ReClaimUpdateInfo?>(null) }
+    var latestVersionInfo by remember { mutableStateOf<ReClaimUpdateInfo?>(null) }
+    var hasUpdateAvailable by remember { mutableStateOf(false) }
+    var autoPopupShownForVersion by remember { mutableStateOf<String?>(null) }
     var downloadProgress by remember { mutableStateOf<Int?>(null) }
+    val currentVersionName = remember {
+        runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0.0"
+        }.getOrDefault("1.0.0")
+    }
 
     var showAccountDialog by remember { mutableStateOf(false) }
     var authSession by remember { mutableStateOf<AuthSession?>(SupabaseAuthManager.loadSession(context)) }
@@ -373,6 +389,25 @@ private fun ReClaimApp(
             ) == PackageManager.PERMISSION_GRANTED
             if (!granted) {
                 notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        // Silent background update check — lights up red dot & auto-pops clean dialog once per version
+        if (state.onboardingDone) {
+            val res = ReClaimUpdateManager.checkForUpdates(context)
+            res.onSuccess { info ->
+                latestVersionInfo = info
+                if (info.isNewer) {
+                    availableUpdate = info
+                    hasUpdateAvailable = true
+                    if (autoPopupShownForVersion != info.versionName) {
+                        autoPopupShownForVersion = info.versionName
+                        updateErrorText = null
+                        showUpdateDialog = true
+                    }
+                } else {
+                    availableUpdate = null
+                    hasUpdateAvailable = false
+                }
             }
         }
     }
@@ -509,6 +544,7 @@ private fun ReClaimApp(
                 NavTab.FOCUS -> FocusHomeScreen(
                     state = state,
                     avatarBitmap = homeAvatarBmp,
+                    hasUpdateAvailable = hasUpdateAvailable,
                     onOpenTimerSheet = { showTimerSheet = true },
                     onOpenUsageSettings = onOpenUsageSettings,
                     onOpenSchedules = { activeTab = NavTab.SCHEDULE },
@@ -517,20 +553,24 @@ private fun ReClaimApp(
                         showAccountDialog = true
                     },
                     onCheckUpdates = {
-                        updateDialogText = "Checking GitHub for updates..."
-                        availableUpdate = null
+                        showUpdateDialog = true
+                        isCheckingUpdate = true
+                        updateErrorText = null
                         downloadProgress = null
                         scope.launch {
                             val res = ReClaimUpdateManager.checkForUpdates(context)
+                            isCheckingUpdate = false
                             res.onSuccess { info ->
+                                latestVersionInfo = info
                                 if (info.isNewer) {
                                     availableUpdate = info
-                                    updateDialogText = "Version ${info.versionName} is available!\n\n${info.releaseNotes}"
+                                    hasUpdateAvailable = true
                                 } else {
-                                    updateDialogText = "You are on the latest version (${info.versionName})!"
+                                    availableUpdate = null
+                                    hasUpdateAvailable = false
                                 }
                             }.onFailure { err ->
-                                updateDialogText = "Could not check updates: ${err.message ?: "No release published yet."}"
+                                updateErrorText = err.message ?: "No release published yet."
                             }
                         }
                     }
@@ -715,44 +755,300 @@ private fun ReClaimApp(
         )
     }
 
-    if (updateDialogText != null) {
-        AlertDialog(
-            onDismissRequest = { if (downloadProgress == null) updateDialogText = null },
-            containerColor = ReClaimColors.SurfaceElevated,
-            title = { Text("ReClaim Updater", color = ReClaimColors.Text) },
-            text = {
-                Column {
-                    Text(updateDialogText.orEmpty(), color = ReClaimColors.TextMuted)
+    if (showUpdateDialog) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { if (downloadProgress == null) showUpdateDialog = false }
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp),
+                color = ReClaimColors.SurfaceElevated,
+                border = androidx.compose.foundation.BorderStroke(1.dp, ReClaimColors.Border)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    val info = availableUpdate
                     val pct = downloadProgress
-                    if (pct != null) {
-                        LinearProgressIndicator(progress = { pct / 100f })
-                        Text("Downloading: $pct%", color = ReClaimColors.Accent)
+                    val isUpToDate = !isCheckingUpdate && updateErrorText == null && info == null && latestVersionInfo != null
+
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(
+                                if (info != null) ReClaimColors.Accent.copy(alpha = 0.16f)
+                                else ReClaimColors.Bg
+                            )
+                            .border(
+                                1.dp,
+                                if (info != null) ReClaimColors.Accent.copy(alpha = 0.45f)
+                                else ReClaimColors.Border,
+                                androidx.compose.foundation.shape.CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        androidx.compose.material3.Icon(
+                            imageVector = androidx.compose.material.icons.Icons.Rounded.SystemUpdate,
+                            contentDescription = "Update",
+                            tint = if (updateErrorText != null) androidx.compose.ui.graphics.Color(0xFFFF6B6B) else ReClaimColors.Accent,
+                            modifier = Modifier.size(28.dp)
+                        )
                     }
-                }
-            },
-            confirmButton = {
-                val info = availableUpdate
-                if (info != null && downloadProgress == null) {
-                    TextButton(onClick = {
-                        downloadProgress = 0
-                        scope.launch {
-                            val res = ReClaimUpdateManager.downloadAndInstall(context, info.apkDownloadUrl) { p ->
-                                downloadProgress = p
-                            }
-                            res.onFailure {
-                                updateDialogText = "Download failed: ${it.message}"
-                            }
-                            downloadProgress = null
+
+                    Spacer(Modifier.height(14.dp))
+
+                    Text(
+                        text = when {
+                            pct != null -> "Downloading Update"
+                            isCheckingUpdate -> "Checking for Updates"
+                            updateErrorText != null -> "Update Check Failed"
+                            info != null -> "New Update Available"
+                            isUpToDate -> "You're Up to Date"
+                            else -> "ReClaim Updater"
+                        },
+                        color = ReClaimColors.Text,
+                        fontSize = 20.sp,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                    )
+
+                    Spacer(Modifier.height(10.dp))
+
+                    // Clean version comparison pills
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
+                            color = ReClaimColors.Bg,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, ReClaimColors.Border)
+                        ) {
+                            Text(
+                                text = "Current v$currentVersionName",
+                                color = ReClaimColors.TextMuted,
+                                fontSize = 12.sp,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                            )
                         }
-                    }) {
-                        Text("Download & Install", color = ReClaimColors.Accent)
+                        if (info != null) {
+                            Text("→", color = ReClaimColors.TextMuted, fontSize = 12.sp)
+                            Surface(
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
+                                color = ReClaimColors.Accent.copy(alpha = 0.16f),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, ReClaimColors.Accent.copy(alpha = 0.45f))
+                            ) {
+                                Text(
+                                    text = "Latest v${info.versionName}",
+                                    color = ReClaimColors.Accent,
+                                    fontSize = 12.sp,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
                     }
-                } else {
-                    TextButton(onClick = { updateDialogText = null }, enabled = downloadProgress == null) {
-                        Text("Close", color = ReClaimColors.Accent)
+
+                    Spacer(Modifier.height(18.dp))
+
+                    // Body content box with clean spacing
+                    when {
+                        isCheckingUpdate -> {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.padding(vertical = 12.dp)
+                            ) {
+                                androidx.compose.material3.CircularProgressIndicator(
+                                    color = ReClaimColors.Accent,
+                                    strokeWidth = 2.5.dp,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    "Contacting GitHub releases...",
+                                    color = ReClaimColors.TextMuted,
+                                    fontSize = 14.sp
+                                )
+                            }
+                        }
+                        pct != null -> {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                LinearProgressIndicator(
+                                    progress = { pct / 100f },
+                                    color = ReClaimColors.Accent,
+                                    trackColor = ReClaimColors.Bg,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(8.dp)
+                                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(999.dp))
+                                )
+                                Spacer(Modifier.height(10.dp))
+                                Text(
+                                    text = "Downloading APK… $pct%",
+                                    color = ReClaimColors.Accent,
+                                    fontSize = 13.sp,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                                )
+                            }
+                        }
+                        updateErrorText != null -> {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                                color = androidx.compose.ui.graphics.Color(0xFF2B1C1C),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color(0xFFFF6B6B).copy(alpha = 0.35f))
+                            ) {
+                                Text(
+                                    text = updateErrorText.orEmpty(),
+                                    color = androidx.compose.ui.graphics.Color(0xFFFFB4B4),
+                                    fontSize = 13.sp,
+                                    lineHeight = 19.sp,
+                                    modifier = Modifier.padding(14.dp)
+                                )
+                            }
+                        }
+                        info != null -> {
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 190.dp),
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                                color = ReClaimColors.Bg,
+                                border = androidx.compose.foundation.BorderStroke(1.dp, ReClaimColors.Border)
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .padding(16.dp)
+                                        .verticalScroll(rememberScrollState())
+                                ) {
+                                    Text(
+                                        text = "What's New",
+                                        color = ReClaimColors.Text,
+                                        fontSize = 13.sp,
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                                    )
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(
+                                        text = info.releaseNotes,
+                                        color = ReClaimColors.TextMuted,
+                                        fontSize = 13.sp,
+                                        lineHeight = 20.sp
+                                    )
+                                }
+                            }
+                        }
+                        isUpToDate -> {
+                            Text(
+                                text = "You already have the newest version of ReClaim installed. Nice work staying updated!",
+                                color = ReClaimColors.TextMuted,
+                                fontSize = 13.sp,
+                                lineHeight = 20.sp,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 4.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(22.dp))
+
+                    // Action buttons (clean full-width pill layout)
+                    if (info != null && pct == null && !isCheckingUpdate) {
+                        androidx.compose.material3.Button(
+                            onClick = {
+                                downloadProgress = 0
+                                updateErrorText = null
+                                scope.launch {
+                                    val res = ReClaimUpdateManager.downloadAndInstall(context, info.apkDownloadUrl) { p ->
+                                        downloadProgress = p
+                                    }
+                                    res.onFailure {
+                                        updateErrorText = "Download failed: ${it.message}"
+                                    }
+                                    downloadProgress = null
+                                }
+                            },
+                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                containerColor = ReClaimColors.Accent,
+                                contentColor = androidx.compose.ui.graphics.Color(0xFF0E140B)
+                            ),
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                        ) {
+                            Text(
+                                "Download & Install",
+                                fontSize = 15.sp,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        TextButton(
+                            onClick = { showUpdateDialog = false },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Later", color = ReClaimColors.TextMuted, fontSize = 14.sp)
+                        }
+                    } else if (updateErrorText != null && !isCheckingUpdate && pct == null) {
+                        androidx.compose.material3.Button(
+                            onClick = {
+                                isCheckingUpdate = true
+                                updateErrorText = null
+                                scope.launch {
+                                    val res = ReClaimUpdateManager.checkForUpdates(context)
+                                    isCheckingUpdate = false
+                                    res.onSuccess { fetched ->
+                                        latestVersionInfo = fetched
+                                        if (fetched.isNewer) {
+                                            availableUpdate = fetched
+                                            hasUpdateAvailable = true
+                                        } else {
+                                            availableUpdate = null
+                                            hasUpdateAvailable = false
+                                        }
+                                    }.onFailure { err ->
+                                        updateErrorText = err.message ?: "Could not reach GitHub."
+                                    }
+                                }
+                            },
+                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                containerColor = ReClaimColors.Accent,
+                                contentColor = androidx.compose.ui.graphics.Color(0xFF0E140B)
+                            ),
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp)
+                        ) {
+                            Text("Try Again", fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        TextButton(onClick = { showUpdateDialog = false }) {
+                            Text("Close", color = ReClaimColors.TextMuted, fontSize = 14.sp)
+                        }
+                    } else {
+                        TextButton(
+                            onClick = { showUpdateDialog = false },
+                            enabled = pct == null,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                if (pct != null) "Please wait…" else "Close",
+                                color = if (pct != null) ReClaimColors.TextMuted else ReClaimColors.Accent,
+                                fontSize = 14.sp,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
             }
-        )
+        }
     }
 }
