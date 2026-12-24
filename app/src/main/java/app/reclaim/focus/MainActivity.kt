@@ -374,6 +374,7 @@ private fun ReClaimApp(
     var hasUpdateAvailable by remember { mutableStateOf(false) }
     var autoPopupShownForVersion by remember { mutableStateOf<String?>(null) }
     var downloadProgress by remember { mutableStateOf<Int?>(null) }
+    var missingAccessibilityFeature by remember { mutableStateOf<String?>(null) }
     val currentVersionName = remember {
         runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0.0"
@@ -649,13 +650,22 @@ private fun ReClaimApp(
                         when (key) {
                             "block_shorts" -> {
                                 onUpdateState(state.copy(blockShorts = value))
-                                if (value && !state.permissions.accessibility) onOpenAccessibilitySettings()
+                                if (value && !state.permissions.accessibility) {
+                                    missingAccessibilityFeature = "YouTube Shorts Blocker"
+                                }
                             }
                             "block_reels" -> {
                                 onUpdateState(state.copy(blockReels = value))
-                                if (value && !state.permissions.accessibility) onOpenAccessibilitySettings()
+                                if (value && !state.permissions.accessibility) {
+                                    missingAccessibilityFeature = "Instagram Reels Blocker"
+                                }
                             }
-                            "block_websites" -> onUpdateState(state.copy(blockWebsites = value))
+                            "block_websites" -> {
+                                onUpdateState(state.copy(blockWebsites = value))
+                                if (value && !state.permissions.accessibility) {
+                                    missingAccessibilityFeature = "Website Blocker"
+                                }
+                            }
                             "strict_uninstall" -> {
                                 if (value) onRequestDeviceAdmin() else onDisableDeviceAdmin()
                             }
@@ -681,6 +691,13 @@ private fun ReClaimApp(
                                 ultraYtStudyMode = opt != YouTubeStudyOption.OFF
                             )
                         )
+                        if (opt != YouTubeStudyOption.OFF && !state.permissions.accessibility) {
+                            missingAccessibilityFeature = when (opt) {
+                                YouTubeStudyOption.FOCUS_MODE -> "YouTube Focus Mode"
+                                YouTubeStudyOption.SCHOOL_COLLEGE -> "For School/College Mode"
+                                YouTubeStudyOption.OFF -> "YouTube Study Mode"
+                            }
+                        }
                     },
                     onOpenAccessibilitySettings = onOpenAccessibilitySettings,
                     onOpenUsageSettings = onOpenUsageSettings,
@@ -767,6 +784,74 @@ private fun ReClaimApp(
                 SupabaseAuthManager.signOut(context)
                 authSession = null
                 authStatus = "Signed out."
+            }
+        )
+    }
+
+    if (missingAccessibilityFeature != null) {
+        AlertDialog(
+            onDismissRequest = { missingAccessibilityFeature = null },
+            containerColor = ReClaimColors.SurfaceElevated,
+            title = {
+                Text(
+                    "Enable Accessibility First",
+                    color = ReClaimColors.Text,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "${missingAccessibilityFeature.orEmpty()} needs ReClaim's Accessibility Service turned ON to work.",
+                        color = ReClaimColors.TextMuted,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = ReClaimColors.Bg,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, ReClaimColors.Border)
+                    ) {
+                        Text(
+                            "Installed from GitHub/APK? First tap \"Open App Info\" → ⋮ (top-right) → Allow restricted settings.",
+                            color = ReClaimColors.Accent,
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        missingAccessibilityFeature = null
+                        onOpenAccessibilitySettings()
+                    }
+                ) {
+                    Text("Enable Accessibility", color = ReClaimColors.Accent, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(
+                        onClick = {
+                            missingAccessibilityFeature = null
+                            runCatching {
+                                val appInfoIntent = Intent(
+                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    android.net.Uri.parse("package:${context.packageName}")
+                                )
+                                context.startActivity(appInfoIntent)
+                            }
+                        }
+                    ) {
+                        Text("Open App Info", color = ReClaimColors.Text)
+                    }
+                    TextButton(onClick = { missingAccessibilityFeature = null }) {
+                        Text("Later", color = ReClaimColors.TextMuted)
+                    }
+                }
             }
         )
     }
