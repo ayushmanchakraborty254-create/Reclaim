@@ -1,6 +1,6 @@
 {
-  "versionName": "1.2.5",
-  "versionCode": 22,
-  "releaseNotes": "ReClaim v1.2.5: Added a clear Accessibility Required popup (with 1-tap Open App Info + Enable Accessibility buttons) whenever turning on YouTube Focus Mode, For School/College Mode, Shorts Blocker, Reels Blocker, or Website Blocker while Accessibility is OFF.",
+  "versionName": "1.2.6",
+  "versionCode": 23,
+  "releaseNotes": "ReClaim v1.2.6: Converted Accessibility Pause into a permanent, always-visible toggle switch — toggle OFF to pause instantly for banking/ticket apps, toggle ON to jump straight to Accessibility Settings.",
   "apkUrl": "https://raw.githubusercontent.com/ayushmanchakraborty254-create/Reclaim/main/releases/ReClaim.apk"
 }

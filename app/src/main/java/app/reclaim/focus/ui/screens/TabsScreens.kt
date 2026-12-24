@@ -496,13 +496,42 @@ fun BlocksScreen(
                         color = ReClaimColors.Accent,
                         fontSize = 11.sp
                     )
-                    if (state.permissions.accessibility) {
-                        PillButton(
-                            text = "Accessibility Pause",
-                            isPrimary = false,
-                            height = 38.dp,
-                            onClick = { onToggleFlag("banking_safe_pause", true) },
-                            modifier = Modifier.fillMaxWidth()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(ReClaimRadius.Sm))
+                            .background(ReClaimColors.SurfaceElevated)
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Accessibility Pause",
+                                color = ReClaimColors.Text,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = if (state.permissions.accessibility) {
+                                    "ON (active) · Toggle OFF to pause for banking"
+                                } else {
+                                    "OFF (paused) · Toggle ON to open Settings"
+                                },
+                                color = ReClaimColors.TextMuted,
+                                fontSize = 11.sp
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        ReClaimToggle(
+                            checked = state.permissions.accessibility,
+                            onCheckedChange = { enable ->
+                                if (enable) {
+                                    onOpenAccessibilitySettings()
+                                } else {
+                                    onToggleFlag("banking_safe_pause", true)
+                                }
+                            }
                         )
                     }
                 }
